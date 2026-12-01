@@ -11,6 +11,7 @@ import {
 import { useRouter } from "next/navigation";
 import { API_URL } from "@/src/config/api";
 import { watchPasswordChangeRequired } from "@/src/services/http";
+import { adminLoginRequest } from "@/src/services/adminAuth.services";
 import {
   AuthRequestError,
   changeMyPasswordRequest,
@@ -35,6 +36,7 @@ export interface AuthContextValue {
   /** Fase 6.32: contraseña temporal pendiente de cambiar. */
   mustChangePassword: boolean;
   login: (credentials: LoginCredentials) => Promise<AuthUser>;
+  loginAdmin: (credentials: LoginCredentials) => Promise<AuthUser>;
   /** Fase 6.32: cambia la propia contraseña y guarda el token nuevo (D1). */
   changePassword: (payload: ChangeMyPasswordPayload) => Promise<AuthUser>;
   logout: () => Promise<void>;
@@ -109,6 +111,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return loggedInUser;
   }, []);
 
+  const loginAdmin = useCallback(async (credentials: LoginCredentials) => {
+    const { token, user: loggedInUser } = await adminLoginRequest(credentials);
+    saveSession(token, loggedInUser);
+    setUserState(loggedInUser);
+    return loggedInUser;
+  }, []);
+
   const changePassword = useCallback(async (payload: ChangeMyPasswordPayload) => {
     const token = getToken();
     if (!token) throw new Error("Tu sesión terminó. Inicia sesión de nuevo.");
@@ -141,10 +150,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: !!user,
       mustChangePassword: user?.must_change_password === true,
       login,
+      loginAdmin,
       changePassword,
       logout,
     }),
-    [user, setUser, loading, login, changePassword, logout]
+    [user, setUser, loading, login, loginAdmin, changePassword, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

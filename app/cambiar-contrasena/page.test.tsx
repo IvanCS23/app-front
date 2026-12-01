@@ -187,6 +187,26 @@ describe("/cambiar-contrasena (Fase 6.32)", () => {
     expect(JSON.parse(localStorage.getItem("auth_user") ?? "{}").must_change_password).toBe(false);
   });
 
+  it("lleva al panel administrativo después de cambiar la contraseña de un administrador", async () => {
+    const admin = { ...baseUser, role: "admin", must_change_password: true };
+    localStorage.setItem("api_token", "token-admin-temporal");
+    mockApi({
+      "GET /api/user": () => json({ user: admin }),
+      "PUT /api/me/password": () =>
+        json({
+          token: "token-admin-rotado",
+          user: { ...admin, must_change_password: false },
+        }),
+    });
+
+    render(withAuth(<CambiarContrasenaPage />));
+    await fill("Temporal-2026", "Nueva-Segura-2026!");
+
+    await waitFor(() =>
+      expect(navigation.replace).toHaveBeenCalledWith("/admin/panel"),
+    );
+  });
+
   it("muestra los errores de Laravel junto a cada campo y no toca el token", async () => {
     localStorage.setItem("api_token", "token-normal");
     mockApi({

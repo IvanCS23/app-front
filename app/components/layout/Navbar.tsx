@@ -23,9 +23,18 @@ const NUEVA_VENTA_HREF = "/pages/sales/new";
 type NavbarProps = {
   onOpenSidebar: () => void;
   isCollapsed: boolean;
+  isAdminLayout?: boolean;
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
 };
 
-export default function Navbar({ onOpenSidebar, isCollapsed }: NavbarProps) {
+export default function Navbar({
+  onOpenSidebar,
+  isCollapsed,
+  isAdminLayout = false,
+  searchValue,
+  onSearchChange,
+}: NavbarProps) {
   const { user, loading, logout } = useAuth();
   const nuevaVentaState = navState(NUEVA_VENTA_HREF);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -54,7 +63,7 @@ export default function Navbar({ onOpenSidebar, isCollapsed }: NavbarProps) {
   return (
     <header
       className={`sticky top-0 z-30 h-[70px] border-b border-[#E2E8F0] bg-white shadow-sm transition-all duration-300 ${
-        isCollapsed ? "xl:ml-18" : "xl:ml-72"
+        isAdminLayout ? "" : isCollapsed ? "xl:ml-18" : "xl:ml-72"
       }`}
     >
       <div className="flex h-full items-center justify-between gap-4 px-4 sm:px-6">
@@ -94,6 +103,8 @@ export default function Navbar({ onOpenSidebar, isCollapsed }: NavbarProps) {
             <input
               type="text"
               placeholder="Buscar cliente, factura, producto..."
+              value={searchValue}
+              onChange={(event) => onSearchChange?.(event.target.value)}
               className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] pl-10 pr-4 text-[13px] text-slate-700 placeholder:text-slate-400 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 hover:border-slate-300"
             />
           </div>

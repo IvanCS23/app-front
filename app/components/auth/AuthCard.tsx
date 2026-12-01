@@ -20,7 +20,7 @@ export default function AuthCard({ title, description, children, footer }: AuthC
           <FileText className="h-4.5 w-4.5 text-white" aria-hidden="true" />
         </div>
         <span className="text-lg font-bold tracking-tight text-[#0F172A]">
-          Factura<span className="text-[#2563EB]">Pro</span>
+          Fac<span className="text-[#2563EB]">Nova</span>
         </span>
       </div>
 
@@ -35,7 +35,7 @@ export default function AuthCard({ title, description, children, footer }: AuthC
         {footer && <div className="mt-4 text-center text-sm text-[#64748B]">{footer}</div>}
       </main>
 
-      <p className="text-center text-xs text-[#94A3B8]">© 2026 FacturaPro</p>
+      <p className="text-center text-xs text-[#94A3B8]">© 2026 FacNova</p>
     </div>
   );
 }
