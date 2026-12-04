@@ -30,7 +30,7 @@ const upperCase = (value: string) => value.toUpperCase();
 type ProductFiscalField = "clave_producto" | "clave_unidad" | "objeto_imp" | "tax_rate_id";
 
 const fieldStyle =
-  "w-full rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-sm text-[#0F172A] placeholder:text-[#64748B] shadow-sm transition-colors duration-200 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20";
+  "box box-input-icon";
 const selectStyle = `${fieldStyle} pr-10`;
 const inputStyle = fieldStyle;
 
@@ -556,7 +556,7 @@ const ProductModal = ({
                     value={productInternalName}
                     onChange={(e) => setProductInternalName(e.target.value)}
                     placeholder="Nombre Interno"
-                    className={inputStyle}
+                    className={"box box-input"}
                   />
                 </div>
 
@@ -567,7 +567,7 @@ const ProductModal = ({
                     value={productNoIdentificacion}
                     onChange={(e) => setProductNoIdentificacion(e.target.value)}
                     placeholder="Codigo Interno (Opcional)"
-                    className={inputStyle}
+                    className={"box box-input"}
                   />
                 </div>
 
@@ -578,7 +578,7 @@ const ProductModal = ({
                     onChange={(e) => setProductDescription(e.target.value)}
                     placeholder="Descripción"
                     rows={3}
-                    className={`${inputStyle} resize-y`}
+                    className={"box box-input rows-4 resize-none"}
                   />
                 </div>
 
@@ -589,7 +589,7 @@ const ProductModal = ({
                     value={productUnitPrice}
                     onChange={(e) => setProductUnitPrice(e.target.value)}
                     placeholder="Precio"
-                    className={inputStyle}
+                    className={"box box-input"}
                   />
                 </div>
               </div>
@@ -636,7 +636,7 @@ const ProductModal = ({
                       aria-label="Objeto de impuesto"
                       value={productObjetoImpuesto}
                       onChange={(e) => setProductObjetoImpuesto(e.target.value)}
-                      className={`${selectStyle} appearance-none`}
+                      className={`box box-input appearance-none`}
                       aria-invalid={Boolean(fiscalErrors.objeto_imp)}
                     >
                       <option value="">{taxObjects.length > 0 ? "Seleccione un objeto de impuesto" : "Cargando catálogo del SAT..."}</option>
@@ -982,9 +982,9 @@ export default function CatalogoProductos() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-slate-50 p-6 text-[#0F172A]">
-        <div className="space-y-6">
-          <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
+      <div className="min-h-screen bg-slate-50 text-[#0F172A]">
+        <div className="space-y-4">
+          <div className="p-1">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div>
                 <h1 className="text-3xl font-extrabold tracking-tight text-[#0F172A]">Catálogo de Productos</h1>
@@ -1025,7 +1025,7 @@ export default function CatalogoProductos() {
               <div className="flex items-center justify-end gap-3">
                 <span className="text-sm font-semibold uppercase tracking-wide text-[#64748B]">Mostrar</span>
                 <select
-                  className={`${selectStyle} min-w-40`}
+                  className={`box box-input`}
                   value={itemsPerPage}
                   onChange={handleItemsPerPageChange}
                 >

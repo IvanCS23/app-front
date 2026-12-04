@@ -105,7 +105,7 @@ export default function Navbar({
               placeholder="Buscar cliente, factura, producto..."
               value={searchValue}
               onChange={(event) => onSearchChange?.(event.target.value)}
-              className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] pl-10 pr-4 text-[13px] text-slate-700 placeholder:text-slate-400 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 hover:border-slate-300"
+              className="box-login"
             />
           </div>
         </div>
@@ -138,7 +138,7 @@ export default function Navbar({
               className="hidden sm:flex cursor-not-allowed items-center gap-1.5 rounded-xl px-4 h-9 text-[13px] font-semibold text-slate-400 bg-slate-100"
             >
               <Plus className="h-4 w-4" />
-              Nueva venta
+              Nueva Factura
               <ScreenBadge state={nuevaVentaState} />
             </span>
           ) : nuevaVentaState !== "hidden" && (
@@ -147,7 +147,7 @@ export default function Navbar({
               className="hidden sm:flex items-center gap-1.5 rounded-xl px-4 h-9 text-[13px] font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors"
             >
               <Plus className="h-4 w-4" />
-              Nueva venta
+              Nueva Factura
               <ScreenBadge state={nuevaVentaState} />
             </Link>
           )}
