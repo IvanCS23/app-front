@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { LucideIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useOpenAdminSidebar } from "@/app/admin/AdminSidebarContext";
 import Navbar from "@/app/components/layout/Navbar";
@@ -13,7 +14,6 @@ import {
   CheckCircle2,
   ChevronDown,
   CircleAlert,
-  Contact,
   CreditCard,
   FileText,
   History,
@@ -72,10 +72,18 @@ export default function AdminClientEditPage() {
     timers.current.push(timer);
   };
 
-  const tabs = [
-    { id: "fiscal", label: "1. Datos Fiscales y Generales", icon: BadgeCheck },
-    { id: "auditoria", label: "2. Historial de Auditoria / Logs", icon: History },
-  ];
+  type Tab = {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  badge?: string | number;
+  alert?: boolean;
+};
+
+const tabs: Tab[] = [
+  { id: "fiscal", label: "1. Datos Fiscales y Generales", icon: BadgeCheck },
+  { id: "auditoria", label: "2. Historial de Auditoria / Logs", icon: History },
+];
 
   return (
     <div className="min-w-0">
