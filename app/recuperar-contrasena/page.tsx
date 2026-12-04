@@ -66,7 +66,7 @@ export default function RecuperarContrasenaPage() {
               type="email"
               autoComplete="email"
               placeholder="nombre@empresa.com"
-              className="box box-input rounded-xl"
+              className="box-login box-login-plain"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               aria-invalid={emailError ? true : undefined}

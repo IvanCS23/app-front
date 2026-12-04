@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Sidebar from "./Sidebar";
@@ -53,6 +53,23 @@ describe.each([
     expect(within(addenda as HTMLElement).getByText("Próximamente")).toBeInTheDocument();
   });
 
+  it("Sidebar: conserva la navegación habitual y muestra la sección administrativa sin enlaces rotos", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SHOW_DEMO_SCREENS", value);
+    renderSidebar("");
+
+    expect(screen.getByRole("link", { name: /Clientes/ })).toHaveAttribute("href", "/pages/catalogs/clients");
+
+    const adminMenu = screen.getByRole("button", { name: /Administración/ });
+    expect(adminMenu).toBeInTheDocument();
+    await import("@testing-library/user-event").then(({ default: userEvent }) => userEvent.click(adminMenu));
+
+    expect(screen.getByText("Clientes de la plataforma").closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("link", { name: /Clientes de la plataforma/ })).not.toBeInTheDocument();
+    expect(screen.getByText("No aceptadas por clientes")).toBeInTheDocument();
+    expect(screen.getByText("Consumo de planes")).toBeInTheDocument();
+    expect(screen.getByText("Historial de clientes")).toBeInTheDocument();
+  });
+
   it("Navbar y Sidebar: 'Nueva venta' lleva al flujo real de ventas (Fase 6.25)", () => {
     vi.stubEnv("NEXT_PUBLIC_SHOW_DEMO_SCREENS", value);
     render(<Navbar onOpenSidebar={vi.fn()} isCollapsed={false} />);
@@ -61,6 +78,30 @@ describe.each([
     renderSidebar("");
     expect(screen.getAllByRole("link", { name: /Nueva venta/ }).map((link) => link.getAttribute("href"))).toContain("/pages/sales/new");
     expect(screen.getByRole("link", { name: /^Ventas/ })).toHaveAttribute("href", "/pages/sales");
+  });
+
+  it("Navbar admite el layout administrativo y conserva la búsqueda controlada", () => {
+    const onSearchChange = vi.fn();
+    vi.stubEnv("NEXT_PUBLIC_SHOW_DEMO_SCREENS", value);
+    render(
+      <Navbar
+        onOpenSidebar={vi.fn()}
+        isCollapsed={false}
+        isAdminLayout
+        searchValue="CFDI"
+        onSearchChange={onSearchChange}
+      />,
+    );
+
+    expect(screen.getByRole("banner")).not.toHaveClass("xl:ml-72");
+    const searchInput = screen.getByPlaceholderText(
+      "Buscar cliente, factura, producto...",
+    );
+    expect(searchInput).toHaveValue("CFDI");
+    fireEvent.change(searchInput, {
+      target: { value: "folio" },
+    });
+    expect(onSearchChange).toHaveBeenCalledWith("folio");
   });
 
   it("Dashboard: 'Nueva venta' siempre disponible; lo inexistente deshabilitado", () => {

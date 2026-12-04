@@ -8,7 +8,8 @@ import * as satServices from "@/src/services/sat.services";
 import { satCatalogsFixture } from "@/src/test-fixtures/sat";
 import type { CompanyFiscal } from "@/src/types/company";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/" }));
+const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: routerPush }), usePathname: () => "/" }));
 vi.mock("@/app/components/layout/AppLayout", () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock("@/src/services/company.services", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/src/services/company.services")>()),
@@ -58,11 +59,13 @@ async function renderPage(data: CompanyFiscal = fiscal()) {
 }
 
 const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const startEditing = () => fireEvent.click(screen.getByRole("button", { name: "Editar datos fiscales" }));
 
 describe("Datos fiscales (Fase 6.27b)", () => {
   beforeEach(() => {
     vi.mocked(companyServices.updateCompanyFiscal).mockReset();
     vi.mocked(satServices.getSatCatalogs).mockResolvedValue(satCatalogsFixture());
+    routerPush.mockReset();
   });
 
   it("muestra por qué la empresa no puede emitir y el RFC del CSD", async () => {
@@ -74,9 +77,26 @@ describe("Datos fiscales (Fase 6.27b)", () => {
     expect(screen.getByText("El RFC de la empresa no coincide con el del CSD.")).toBeInTheDocument();
   });
 
+  it("mantiene los campos y guardar bloqueados hasta entrar en edición", async () => {
+    await renderPage();
+
+    expect(screen.getByLabelText("RFC")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Editar datos fiscales" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Guardar datos fiscales" })).not.toBeInTheDocument();
+
+    startEditing();
+    expect(screen.getByLabelText("RFC")).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Guardar datos fiscales" })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.getByLabelText("RFC")).toBeDisabled();
+    expect(screen.getByLabelText("RFC")).toHaveValue("XAXX010101000");
+  });
+
   it("valida en el navegador y no envía datos inválidos", async () => {
     await renderPage();
 
+    startEditing();
     fill("Razón social", "TECNOLOGIAS S.A");
     fireEvent.click(screen.getByRole("button", { name: "Guardar datos fiscales" }));
 
@@ -88,6 +108,7 @@ describe("Datos fiscales (Fase 6.27b)", () => {
   it("exige el RFC del CSD antes de enviar", async () => {
     await renderPage();
 
+    startEditing();
     fill("RFC", "ABC010101AB1");
     fill("Razón social", "XENON INDUSTRIAL ARTICLES");
     fill("Código postal (lugar de expedición)", "06010");
@@ -101,6 +122,7 @@ describe("Datos fiscales (Fase 6.27b)", () => {
     vi.mocked(companyServices.updateCompanyFiscal).mockResolvedValue(fiscal({ rfc: "XIA190128J61", postal_code: "06010", legal_name: "XENON INDUSTRIAL ARTICLES", issues: [] }));
     await renderPage();
 
+    startEditing();
     fill("RFC", "xia190128j61");
     fill("Razón social", "XENON INDUSTRIAL ARTICLES");
     fill("Código postal (lugar de expedición)", "06010");
@@ -112,6 +134,26 @@ describe("Datos fiscales (Fase 6.27b)", () => {
     expect(screen.queryByText("Con estos datos la empresa no puede emitir facturas:")).not.toBeInTheDocument();
   });
 
+  it("simula el guardado sin llamar a la API y va al dashboard al cerrar el toast", async () => {
+    const valid = fiscal({
+      rfc: "XIA190128J61",
+      postal_code: "06010",
+      legal_name: "XENON INDUSTRIAL ARTICLES",
+      issues: [],
+    });
+    await renderPage(valid);
+
+    startEditing();
+    fireEvent.click(screen.getByRole("button", { name: "Simular guardado" }));
+
+    expect(await screen.findByText("Simulación completada; no se enviaron datos.")).toBeInTheDocument();
+    expect(companyServices.updateCompanyFiscal).not.toHaveBeenCalled();
+    expect(routerPush).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar notificación" }));
+    expect(routerPush).toHaveBeenCalledWith("/pages/dashboard");
+  });
+
   it("muestra los problemas por campo y el mensaje del backend", async () => {
     vi.mocked(companyServices.updateCompanyFiscal).mockRejectedValue(
       new CompanyApiError("Facturapi rechazó los datos fiscales: El código postal no existe", 422, "COMPANY_FISCAL_DATA_REJECTED", [
@@ -120,6 +162,7 @@ describe("Datos fiscales (Fase 6.27b)", () => {
     );
     await renderPage();
 
+    startEditing();
     fill("RFC", "XIA190128J61");
     fill("Razón social", "XENON INDUSTRIAL ARTICLES");
     fill("Código postal (lugar de expedición)", "99999");
@@ -141,7 +184,7 @@ describe("Datos fiscales (Fase 6.27b)", () => {
     await renderPage(fiscal({ organization: null }));
 
     expect(screen.getByText(/todavía no tiene organización de Facturapi/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Guardar datos fiscales" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Editar datos fiscales" })).toBeDisabled();
   });
 
   it("explica en español cuando el usuario no tiene permiso", async () => {
@@ -239,6 +282,7 @@ describe("Correo de contacto (Fase 6.30)", () => {
     expect(screen.getByLabelText("Correo de contacto")).toHaveValue("antes@example.com");
     expect(screen.getByText(/Aparece en los PDF y en los correos que Facturapi envía a tus clientes/)).toBeInTheDocument();
 
+    startEditing();
     fill("Correo de contacto", "facturacion@example.com");
     fireEvent.click(screen.getByRole("button", { name: "Guardar datos fiscales" }));
 
@@ -248,6 +292,7 @@ describe("Correo de contacto (Fase 6.30)", () => {
   it("no guarda un correo de contacto inválido", async () => {
     await renderPage(fiscal({ rfc: "XIA190128J61", legal_name: "XENON INDUSTRIAL ARTICLES", postal_code: "06010", issues: [] }));
 
+    startEditing();
     fill("Correo de contacto", "no-es-correo");
     fireEvent.click(screen.getByRole("button", { name: "Guardar datos fiscales" }));
 

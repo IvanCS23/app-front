@@ -123,10 +123,9 @@ export default function ConsultaFacturas() {
 
   return (
     <AppLayout>
-      <div className="mx-auto max-w-7xl space-y-6 py-2">
+      <div className="mx-auto max-w-7xl space-y-4">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#64748B]">Facturación</p>
             <h1 className="mt-1 text-2xl font-extrabold text-[#0F172A] sm:text-3xl">Consultar facturas</h1>
             <p className="mt-2 text-sm text-[#64748B]">Consulta paginada de las facturas registradas para tu empresa.</p>
           </div>

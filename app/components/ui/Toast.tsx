@@ -30,6 +30,14 @@ export default function Toast({ message, type, onClose }: ToastProps) {
         <X className="h-5 w-5" />
       )}
       <span className="text-sm font-medium">{message}</span>
+      <button
+        type="button"
+        aria-label="Cerrar notificación"
+        onClick={onClose}
+        className="ml-1 rounded-md p-1 transition-colors hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/70"
+      >
+        <X className="h-4 w-4" aria-hidden="true" />
+      </button>
     </div>
   );
 }

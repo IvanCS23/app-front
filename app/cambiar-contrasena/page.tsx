@@ -37,7 +37,11 @@ export default function CambiarContrasenaPage() {
         </button>
       }
     >
-      <ChangePasswordForm onChanged={() => router.replace("/pages/dashboard")} />
+      <ChangePasswordForm
+        onChanged={() =>
+          router.replace(user.role === "admin" ? "/admin/panel" : "/pages/dashboard")
+        }
+      />
     </AuthCard>
   );
 }

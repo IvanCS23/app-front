@@ -107,7 +107,7 @@ export default function SatKeySearch({
           maxLength={maxLength}
           disabled={disabled}
           autoComplete="off"
-          className="w-full rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 pr-10 text-sm text-[#0F172A] placeholder:text-[#64748B] shadow-sm transition-colors duration-200 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+          className="box box-input pr-10"
         />
         {loading && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-blue-500" aria-label="Buscando" />}
       </div>
