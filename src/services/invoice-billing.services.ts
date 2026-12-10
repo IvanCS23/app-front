@@ -1,5 +1,5 @@
 import { API_URL } from "@/src/config/api";
-import { PPD_NOT_AVAILABLE_MESSAGE } from "@/src/lib/sale";
+import { CLIENT_PPD_NOT_AVAILABLE_MESSAGE, PPD_NOT_AVAILABLE_MESSAGE } from "@/src/lib/sale";
 import { clearSession } from "@/src/services/auth.services";
 import { getAuthHeaders, translateApiMessage } from "@/src/services/http";
 import type {
@@ -27,6 +27,10 @@ export class InvoiceApiError extends Error {
  */
 const NOT_READY_MESSAGES: Record<string, string> = {
   INVOICE_PPD_NOT_AVAILABLE: PPD_NOT_AVAILABLE_MESSAGE,
+  // Registro de clientes: el client no usa PPD hasta tener la pantalla del REP.
+  CLIENT_PPD_NOT_AVAILABLE: CLIENT_PPD_NOT_AVAILABLE_MESSAGE,
+  // Registro de clientes: la organización de facturación aún no termina su alta.
+  COMPANY_PAC_SETUP_NOT_READY: "Tu organización de facturación todavía no está lista. Espera a que termine el alta (o reinténtala) antes de emitir.",
   // Fase 6.28: el CFDI toma su serie y folio del folio interno.
   INVOICE_FOLIO_INVALID: "El folio de la factura no tiene el formato FAC-######## del que se toman la serie y el folio del CFDI.",
 };

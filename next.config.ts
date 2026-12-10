@@ -15,12 +15,18 @@ const nextConfig: NextConfig = {
   // token del enlace va después de `#` (nunca llega al servidor ni al HTML)
   // y la página lo borra de la barra de direcciones. Cache-Control no se
   // fija aquí: Next.js lo reescribe para las páginas.
+  // FAC-9: /auth/callback tampoco, porque llega con el código del login social.
   async headers() {
-    const accountRecovery = [{ key: "Referrer-Policy", value: "no-referrer" }];
+    const noReferrer = [{ key: "Referrer-Policy", value: "no-referrer" }];
 
     return [
-      { source: "/restablecer-contrasena", headers: accountRecovery },
-      { source: "/recuperar-contrasena", headers: accountRecovery },
+      { source: "/restablecer-contrasena", headers: noReferrer },
+      { source: "/recuperar-contrasena", headers: noReferrer },
+      { source: "/auth/callback", headers: noReferrer },
+      // Registro de clientes: el enlace de verificación (token después de #)
+      // y el registro social (ticket en sessionStorage).
+      { source: "/verificar-correo", headers: noReferrer },
+      { source: "/registro/social", headers: noReferrer },
     ];
   },
 };

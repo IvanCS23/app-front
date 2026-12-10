@@ -133,7 +133,9 @@ export default function InvoiceFiscalPanel({
   const [toast, setToast] = useState<ToastData | null>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const canManagePac = user?.role === "admin" || user?.role === "accountant";
+  // Registro de clientes: el client gestiona su propia empresa (misma lista
+  // que InvoicePolicy::canManagePac en Laravel, que es quien decide).
+  const canManagePac = user?.role === "admin" || user?.role === "accountant" || user?.role === "client";
   // Fase 6.30: los roles que envían correos ven por qué una cancelada no se envía.
   const canSendEmails = canManagePac || user?.role === "sales";
 

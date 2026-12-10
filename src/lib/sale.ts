@@ -42,6 +42,9 @@ export function paymentFormOptions(forms: { code: string; description: string }[
 /** Fase 6.28: mismo texto que el backend (SalePaymentRules::PPD_NOT_AVAILABLE_MESSAGE). */
 export const PPD_NOT_AVAILABLE_MESSAGE = "El método de pago PPD (parcialidades o diferido) aún no está disponible: requiere el complemento de pago, que se habilitará en una fase posterior. Usa PUE.";
 
+/** Registro de clientes: mismo texto que el backend (SalePaymentRules::CLIENT_PPD_NOT_AVAILABLE_MESSAGE). */
+export const CLIENT_PPD_NOT_AVAILABLE_MESSAGE = "El método de pago PPD (parcialidades o diferido) estará disponible próximamente para tu cuenta: requiere registrar los pagos y emitir el complemento de pago (REP). Usa PUE.";
+
 /** Fase 6.28: PPD se muestra deshabilitado hasta que exista el complemento de pago. */
 export const paymentMethodOptions: { value: PaymentMethod; label: string; disabled?: boolean }[] = [
   { value: "PUE", label: "PUE - Pago en una sola exhibición" },
@@ -80,6 +83,7 @@ const READINESS_VIEWS: Record<string, ReadinessIssueView> = {
   SALE_PPD_REQUIRES_FORM_99: { message: "Con método de pago PPD la forma de pago debe ser 99 (Por definir).", ...PAYMENT_FIX },
   SALE_PUE_FORBIDS_FORM_99: { message: "Con método de pago PUE la forma de pago no puede ser 99 (Por definir).", ...PAYMENT_FIX },
   SALE_PPD_NOT_AVAILABLE: { message: PPD_NOT_AVAILABLE_MESSAGE, ...PAYMENT_FIX },
+  CLIENT_PPD_NOT_AVAILABLE: { message: CLIENT_PPD_NOT_AVAILABLE_MESSAGE, ...PAYMENT_FIX },
   CLIENT_NAME_MISSING: { message: "El cliente no tiene nombre o razón social.", ...CLIENTS_FIX },
   CLIENT_RFC_MISSING: { message: "El cliente no tiene RFC.", ...CLIENTS_FIX },
   CLIENT_POSTAL_CODE_MISSING: { message: "El cliente no tiene código postal.", ...CLIENTS_FIX },

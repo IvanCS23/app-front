@@ -4,6 +4,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/src/hooks/useAuth";
+import SocialLoginButtons from "@/app/components/auth/SocialLoginButtons";
+import { PASSWORD_HINT, PASSWORD_PLACEHOLDER } from "@/src/lib/passwordRules";
+import { emailRegistrationErrors, type EmailRegistrationErrors } from "@/src/lib/registration";
+import { AccountFormError } from "@/src/services/auth.services";
 import {
   Mail,
   Lock,
@@ -144,10 +148,22 @@ function DashboardIllustration() {
   );
 }
 
+const registerInputClass = (error?: string) =>
+  `h-9 w-full rounded-lg border-2 ${error ? "border-red-300" : "border-[#E2E8F0]"} bg-white pl-9 pr-3 text-sm text-[#0F172A] outline-none transition placeholder:text-[#94A3B8] focus:border-blue-500 hover:bg-slate-50`;
+
+function RegisterFieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="mt-1 text-xs text-red-600">
+      {message}
+    </p>
+  );
+}
+
 /* ─── Página principal ─── */
 export default function LoginPage() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, register } = useAuth();
 
   const [activeTab, setActiveTab] = useState<"login" | "register">("login");
 
@@ -159,18 +175,18 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Register (solo UI, sin lógica de backend todavía)
+  // Registro de clientes: POST /api/register (Laravel vuelve a validar todo).
   const [registerForm, setRegisterForm] = useState({
     firstName: "",
     lastName: "",
     email: "",
-    countryCode: "+52",
     phone: "",
     password: "",
     confirmPassword: "",
     terms: false,
   });
   const [registerError, setRegisterError] = useState<string | null>(null);
+  const [registerErrors, setRegisterErrors] = useState<EmailRegistrationErrors>({});
   const [registerLoading, setRegisterLoading] = useState(false);
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
   const [showRegisterConfirm, setShowRegisterConfirm] = useState(false);
@@ -191,20 +207,46 @@ export default function LoginPage() {
     }
   };
 
-  const handleRegister = (e: React.FormEvent<HTMLFormElement>) => {
+  const updateRegister = (patch: Partial<typeof registerForm>, field: keyof EmailRegistrationErrors) => {
+    setRegisterForm((current) => ({ ...current, ...patch }));
+    setRegisterErrors((current) => ({ ...current, [field]: undefined }));
+  };
+
+  const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setRegisterError(null);
-    if (registerForm.password !== registerForm.confirmPassword) {
-      setRegisterError("Las contraseñas no coinciden.");
-      return;
-    }
-    // TODO: conectar con el endpoint de registro cuando esté disponible.
+
+    const payload = {
+      first_name: registerForm.firstName.trim(),
+      last_name: registerForm.lastName.trim(),
+      email: registerForm.email.trim().toLowerCase(),
+      phone: registerForm.phone.trim(),
+      password: registerForm.password,
+      password_confirmation: registerForm.confirmPassword,
+      accepted_terms: registerForm.terms,
+    };
+
+    const errors = emailRegistrationErrors(payload);
+    setRegisterErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
     setRegisterLoading(true);
-    setTimeout(() => {
+    try {
+      await register(payload);
+      // Cuenta creada con sesión: falta capturar los datos fiscales.
+      router.push("/registro/completar");
+    } catch (err: unknown) {
+      const fieldErrors: EmailRegistrationErrors =
+        err instanceof AccountFormError
+          ? Object.fromEntries(Object.entries(err.errors).map(([field, messages]) => [field, messages[0]]))
+          : {};
+      setRegisterErrors(fieldErrors);
+      if (Object.keys(fieldErrors).length === 0) {
+        setRegisterError(err instanceof Error ? err.message : "No se pudo crear la cuenta.");
+      }
+    } finally {
       setRegisterLoading(false);
-      // Por ahora, redirige al login con un mensaje suave.
-      setActiveTab("login");
-    }, 600);
+    }
   };
 
   const passwordsMatch =
@@ -269,33 +311,8 @@ export default function LoginPage() {
                     </p>
                   </div>
 
-                  {/* Social */}
-                  <div className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <button
-                      type="button"
-                      className="flex h-9 items-center justify-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-white text-sm text-[#0F172A] shadow-sm transition hover:bg-[#F8FAFC]"
-                    >
-                      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-                        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-                        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05" />
-                        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335" />
-                      </svg>
-                      Google
-                    </button>
-                    <button
-                      type="button"
-                      className="flex h-9 items-center justify-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-white text-sm text-[#0F172A] shadow-sm transition hover:bg-[#F8FAFC]"
-                    >
-                      <svg className="h-4 w-4 shrink-0" viewBox="0 0 23 23" aria-hidden="true">
-                        <path d="M1 1h10v10H1z" fill="#f35325" />
-                        <path d="M12 1h10v10H12z" fill="#81bc06" />
-                        <path d="M1 12h10v10H1z" fill="#05a6f0" />
-                        <path d="M12 12h10v10H12z" fill="#ffba08" />
-                      </svg>
-                      Microsoft
-                    </button>
-                  </div>
+                  {/* Social (FAC-9): entrar; si el correo no tiene cuenta, sigue al registro */}
+                  <SocialLoginButtons />
 
                   {/* Divider */}
                   <div className="relative mb-4 flex items-center justify-center">
@@ -459,33 +476,8 @@ export default function LoginPage() {
                     </p>
                   </div>
 
-                  {/* Social */}
-                  <div className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <button
-                      type="button"
-                      className="flex h-9 items-center justify-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-white text-sm text-[#0F172A] shadow-sm transition hover:bg-[#F8FAFC]"
-                    >
-                      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-                        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-                        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05" />
-                        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335" />
-                      </svg>
-                      Google
-                    </button>
-                    <button
-                      type="button"
-                      className="flex h-9 items-center justify-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-white text-sm text-[#0F172A] shadow-sm transition hover:bg-[#F8FAFC]"
-                    >
-                      <svg className="h-4 w-4 shrink-0" viewBox="0 0 23 23" aria-hidden="true">
-                        <path d="M1 1h10v10H1z" fill="#f35325" />
-                        <path d="M12 1h10v10H12z" fill="#81bc06" />
-                        <path d="M1 12h10v10H1z" fill="#05a6f0" />
-                        <path d="M12 12h10v10H12z" fill="#ffba08" />
-                      </svg>
-                      Microsoft
-                    </button>
-                  </div>
+                  {/* Social: mismo flujo PKCE; si el correo no tiene cuenta sigue en /registro/social */}
+                  <SocialLoginButtons mode="register" />
 
                   <div className="relative mb-4 flex items-center justify-center">
                     <div className="w-full border-t border-[#E2E8F0]" />
@@ -494,7 +486,7 @@ export default function LoginPage() {
                     </span>
                   </div>
 
-                  <form className="space-y-3" onSubmit={handleRegister} noValidate>
+                  <form className="space-y-3" onSubmit={handleRegister} noValidate aria-label="Crear cuenta">
                     {registerError && (
                       <div
                         role="alert"
@@ -507,92 +499,113 @@ export default function LoginPage() {
                     {/* Nombre + Apellidos */}
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="mb-1.5 block text-xs font-medium text-[#0F172A]">
+                        <label htmlFor="reg-first-name" className="mb-1.5 block text-xs font-medium text-[#0F172A]">
                           Nombre(s) *
                         </label>
                         <div className="relative">
                           <BadgeCheck className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
                           <input
+                            id="reg-first-name"
                             type="text"
-                            required
+                            autoComplete="given-name"
+                            maxLength={100}
                             value={registerForm.firstName}
-                            onChange={(e) => setRegisterForm({ ...registerForm, firstName: e.target.value })}
+                            onChange={(e) => updateRegister({ firstName: e.target.value }, "first_name")}
                             placeholder="Carlos Alberto"
-                            className="h-9 w-full rounded-lg border-2 border-[#E2E8F0] bg-white pl-9 pr-3 text-sm text-[#0F172A] outline-none transition placeholder:text-[#94A3B8] focus:border-blue-500 hover:bg-slate-50"
+                            aria-invalid={Boolean(registerErrors.first_name)}
+                            aria-describedby={registerErrors.first_name ? "reg-first-name-error" : undefined}
+                            className={registerInputClass(registerErrors.first_name)}
                           />
                         </div>
+                        <RegisterFieldError id="reg-first-name-error" message={registerErrors.first_name} />
                       </div>
                       <div>
-                        <label className="mb-1.5 block text-xs font-medium text-[#0F172A]">
+                        <label htmlFor="reg-last-name" className="mb-1.5 block text-xs font-medium text-[#0F172A]">
                           Apellidos *
                         </label>
                         <div className="relative">
                           <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
                           <input
+                            id="reg-last-name"
                             type="text"
-                            required
+                            autoComplete="family-name"
+                            maxLength={100}
                             value={registerForm.lastName}
-                            onChange={(e) => setRegisterForm({ ...registerForm, lastName: e.target.value })}
+                            onChange={(e) => updateRegister({ lastName: e.target.value }, "last_name")}
                             placeholder="Mendoza Garcia"
-                            className="h-9 w-full rounded-lg border-2 border-[#E2E8F0] bg-white pl-9 pr-3 text-sm text-[#0F172A] outline-none transition placeholder:text-[#94A3B8] focus:border-blue-500 hover:bg-slate-50"
+                            aria-invalid={Boolean(registerErrors.last_name)}
+                            aria-describedby={registerErrors.last_name ? "reg-last-name-error" : undefined}
+                            className={registerInputClass(registerErrors.last_name)}
                           />
                         </div>
+                        <RegisterFieldError id="reg-last-name-error" message={registerErrors.last_name} />
                       </div>
                     </div>
 
                     {/* Email */}
                     <div>
-                      <label className="mb-1.5 mt-1 block text-xs font-medium text-[#0F172A]">
+                      <label htmlFor="reg-email" className="mb-1.5 mt-1 block text-xs font-medium text-[#0F172A]">
                         Correo electrónico empresarial *
                       </label>
                       <div className="relative">
                         <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
                         <input
+                          id="reg-email"
                           type="email"
-                          required
+                          autoComplete="email"
+                          maxLength={255}
                           value={registerForm.email}
-                          onChange={(e) => setRegisterForm({ ...registerForm, email: e.target.value })}
+                          onChange={(e) => updateRegister({ email: e.target.value }, "email")}
                           placeholder="nombre@empresa.com"
-                          className="h-9 w-full rounded-lg border-2 border-[#E2E8F0] bg-white pl-9 pr-3 text-sm text-[#0F172A] outline-none transition placeholder:text-[#94A3B8] focus:border-blue-500 hover:bg-slate-50"
+                          aria-invalid={Boolean(registerErrors.email)}
+                          aria-describedby={registerErrors.email ? "reg-email-error" : undefined}
+                          className={registerInputClass(registerErrors.email)}
                         />
                       </div>
+                      <RegisterFieldError id="reg-email-error" message={registerErrors.email} />
                     </div>
 
                     {/* Teléfono */}
                     <div>
-                      <label className="mb-1.5 mt-1 block text-xs font-medium text-[#0F172A]">
+                      <label htmlFor="reg-phone" className="mb-1.5 mt-1 block text-xs font-medium text-[#0F172A]">
                         Teléfono móvil / WhatsApp *
                       </label>
-                      <div className="flex gap-2">
-                        <div className="relative flex-1">
-                          <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
-                          <input
-                            type="tel"
-                            required
-                            value={registerForm.phone}
-                            onChange={(e) => setRegisterForm({ ...registerForm, phone: e.target.value })}
-                            placeholder="55 1234 5678"
-                            className="h-10 w-full rounded-lg border-2 border-[#E2E8F0] bg-white pl-9 pr-3 text-sm text-[#0F172A] outline-none transition placeholder:text-[#94A3B8] focus:border-blue-500 hover:bg-slate-50"
-                          />
-                        </div>
+                      <div className="relative">
+                        <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
+                        <input
+                          id="reg-phone"
+                          type="tel"
+                          autoComplete="tel"
+                          maxLength={20}
+                          value={registerForm.phone}
+                          onChange={(e) => updateRegister({ phone: e.target.value }, "phone")}
+                          placeholder="55 1234 5678"
+                          aria-invalid={Boolean(registerErrors.phone)}
+                          aria-describedby={registerErrors.phone ? "reg-phone-error" : undefined}
+                          className={registerInputClass(registerErrors.phone)}
+                        />
                       </div>
+                      <RegisterFieldError id="reg-phone-error" message={registerErrors.phone} />
                     </div>
 
                     {/* Contraseñas */}
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="mb-1.5 mt-1 block text-xs font-medium text-[#0F172A]">
+                        <label htmlFor="reg-password" className="mb-1.5 mt-1 block text-xs font-medium text-[#0F172A]">
                           Contraseña *
                         </label>
                         <div className="relative">
                           <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
                           <input
+                            id="reg-password"
                             type={showRegisterPassword ? "text" : "password"}
-                            required
+                            autoComplete="new-password"
                             value={registerForm.password}
-                            onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}
-                            placeholder="••••••••"
-                            className="h-9 w-full rounded-lg border-2 border-[#E2E8F0] bg-white pl-9 pr-3 text-sm text-[#0F172A] outline-none transition placeholder:text-[#94A3B8] focus:border-blue-500 hover:bg-slate-50"
+                            onChange={(e) => updateRegister({ password: e.target.value }, "password")}
+                            placeholder={PASSWORD_PLACEHOLDER}
+                            aria-invalid={Boolean(registerErrors.password)}
+                            aria-describedby={registerErrors.password ? "reg-password-error" : "reg-password-hint"}
+                            className={`${registerInputClass(registerErrors.password)} pr-9`}
                           />
                           <button
                             type="button"
@@ -603,20 +616,24 @@ export default function LoginPage() {
                             {showRegisterPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                           </button>
                         </div>
+                        <RegisterFieldError id="reg-password-error" message={registerErrors.password} />
                       </div>
                       <div>
-                        <label className="mt-1 mb-1.5 block text-xs font-medium text-[#0F172A]">
+                        <label htmlFor="reg-password-confirmation" className="mt-1 mb-1.5 block text-xs font-medium text-[#0F172A]">
                           Confirmar contraseña *
                         </label>
                         <div className="relative">
                           <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
                           <input
+                            id="reg-password-confirmation"
                             type={showRegisterConfirm ? "text" : "password"}
-                            required
+                            autoComplete="new-password"
                             value={registerForm.confirmPassword}
-                            onChange={(e) => setRegisterForm({ ...registerForm, confirmPassword: e.target.value })}
+                            onChange={(e) => updateRegister({ confirmPassword: e.target.value }, "password_confirmation")}
                             placeholder="••••••••"
-                            className="h-9 w-full rounded-lg border-2 border-[#E2E8F0] bg-white pl-9 pr-9 text-sm text-[#0F172A] outline-none transition placeholder:text-[#94A3B8] focus:border-blue-500 hover:bg-slate-50"
+                            aria-invalid={Boolean(registerErrors.password_confirmation)}
+                            aria-describedby={registerErrors.password_confirmation ? "reg-password-confirmation-error" : undefined}
+                            className={`${registerInputClass(registerErrors.password_confirmation)} pr-9`}
                           />
                           {passwordsMatch && (
                             <CheckCircle className="absolute right-9 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-500" aria-hidden="true" />
@@ -630,30 +647,41 @@ export default function LoginPage() {
                             {showRegisterConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                           </button>
                         </div>
+                        <RegisterFieldError id="reg-password-confirmation-error" message={registerErrors.password_confirmation} />
                       </div>
                     </div>
+                    {!registerErrors.password && (
+                      <p id="reg-password-hint" className="text-[11px] leading-snug text-[#64748B]">
+                        {PASSWORD_HINT}
+                      </p>
+                    )}
 
                     {/* Términos */}
-                    <div className="mb-2 mt-2 flex items-start gap-2 pt-1">
-                      <input
-                        type="checkbox"
-                        required
-                        checked={registerForm.terms}
-                        onChange={(e) => setRegisterForm({ ...registerForm, terms: e.target.checked })}
-                        className="mt-1 h-4 w-4 rounded border-[#CBD5E1]"
-                        style={{ accentColor: "#2563EB" }}
-                      />
-                      <label className="text-[12px] leading-tight text-[#64748B]">
-                        Acepto los{" "}
-                        <a href="#" className="font-semibold text-[#2563EB] hover:underline">
-                          Términos de servicio
-                        </a>{" "}
-                        y la{" "}
-                        <a href="#" className="font-semibold text-[#2563EB] hover:underline">
-                          Política de privacidad
-                        </a>{" "}
-                        de FacNova.
-                      </label>
+                    <div className="mb-2 mt-2 pt-1">
+                      <div className="flex items-start gap-2">
+                        <input
+                          id="reg-terms"
+                          type="checkbox"
+                          checked={registerForm.terms}
+                          onChange={(e) => updateRegister({ terms: e.target.checked }, "accepted_terms")}
+                          aria-invalid={Boolean(registerErrors.accepted_terms)}
+                          aria-describedby={registerErrors.accepted_terms ? "reg-terms-error" : undefined}
+                          className="mt-1 h-4 w-4 rounded border-[#CBD5E1]"
+                          style={{ accentColor: "#2563EB" }}
+                        />
+                        <label htmlFor="reg-terms" className="text-[12px] leading-tight text-[#64748B]">
+                          Acepto los{" "}
+                          <a href="#" className="font-semibold text-[#2563EB] hover:underline">
+                            Términos de servicio
+                          </a>{" "}
+                          y la{" "}
+                          <a href="#" className="font-semibold text-[#2563EB] hover:underline">
+                            Política de privacidad
+                          </a>{" "}
+                          de FacNova.
+                        </label>
+                      </div>
+                      <RegisterFieldError id="reg-terms-error" message={registerErrors.accepted_terms} />
                     </div>
 
                     <button

@@ -41,6 +41,19 @@ describe("cliente API fiscal", () => {
     });
   });
 
+  it.each([
+    ["CLIENT_PPD_NOT_AVAILABLE", /PPD .*próximamente para tu cuenta/],
+    ["COMPANY_PAC_SETUP_NOT_READY", /organización de facturación todavía no está lista/],
+  ])("Registro de clientes: el 422 por %s se explica", async (code, expected) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({
+      message: "La factura no está lista para emisión fiscal.",
+      code: "INVOICE_NOT_READY_FOR_PAC",
+      errors: [{ code, field: "payment_method" }],
+    }), { status: 422, headers: { "Content-Type": "application/json" } }));
+
+    await expect(issueInvoiceBusiness(3)).rejects.toMatchObject({ message: expect.stringMatching(expected) });
+  });
+
   it("un 422 por otros motivos conserva el mensaje del backend", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({
       message: "La factura no está lista para emisión fiscal.",
