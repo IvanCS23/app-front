@@ -12,6 +12,13 @@ import { useRouter } from "next/navigation";
 import { API_URL } from "@/src/config/api";
 import { watchPasswordChangeRequired } from "@/src/services/http";
 import { adminLoginRequest } from "@/src/services/adminAuth.services";
+import { exchangeSocialCode, isSocialSignupRequired, type SocialSignupRequired } from "@/src/services/socialAuth.services";
+import {
+  registerRequest,
+  socialRegisterRequest,
+  type RegisterPayload,
+  type SocialRegisterPayload,
+} from "@/src/services/registration.services";
 import {
   AuthRequestError,
   changeMyPasswordRequest,
@@ -26,6 +33,7 @@ import {
   type AuthUser,
   type ChangeMyPasswordPayload,
   type LoginCredentials,
+  type LoginResponse,
 } from "@/src/services/auth.services";
 
 export interface AuthContextValue {
@@ -37,6 +45,18 @@ export interface AuthContextValue {
   mustChangePassword: boolean;
   login: (credentials: LoginCredentials) => Promise<AuthUser>;
   loginAdmin: (credentials: LoginCredentials) => Promise<AuthUser>;
+  /**
+   * FAC-9: canjea el código del login social; guarda la sesión igual que
+   * login. Si el correo no tiene cuenta devuelve el ticket de registro (sin
+   * sesión).
+   */
+  loginWithSocialCode: (code: string, verifier: string) => Promise<AuthUser | SocialSignupRequired>;
+  /** Registro de clientes: crea la cuenta con correo y entra. */
+  register: (payload: RegisterPayload) => Promise<AuthUser>;
+  /** Registro de clientes: crea la cuenta con el ticket del proveedor y entra. */
+  registerSocial: (payload: SocialRegisterPayload) => Promise<AuthUser>;
+  /** Vuelve a leer GET /api/user (correo verificado, estado del alta, …). */
+  refreshUser: () => Promise<AuthUser | null>;
   /** Fase 6.32: cambia la propia contraseña y guarda el token nuevo (D1). */
   changePassword: (payload: ChangeMyPasswordPayload) => Promise<AuthUser>;
   logout: () => Promise<void>;
@@ -118,6 +138,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return loggedInUser;
   }, []);
 
+  const startSession = useCallback(({ token, user: loggedInUser }: LoginResponse) => {
+    saveSession(token, loggedInUser);
+    setUserState(loggedInUser);
+    return loggedInUser;
+  }, []);
+
+  const loginWithSocialCode = useCallback(
+    async (code: string, verifier: string) => {
+      const result = await exchangeSocialCode(code, verifier);
+      return isSocialSignupRequired(result) ? result : startSession(result);
+    },
+    [startSession]
+  );
+
+  const register = useCallback(
+    async (payload: RegisterPayload) => startSession(await registerRequest(payload)),
+    [startSession]
+  );
+
+  const registerSocial = useCallback(
+    async (payload: SocialRegisterPayload) => startSession(await socialRegisterRequest(payload)),
+    [startSession]
+  );
+
+  const refreshUser = useCallback(async () => {
+    const token = getToken();
+    if (!token) return null;
+
+    const freshUser = await getMeRequest(token);
+    setUserState(freshUser);
+    saveUser(freshUser);
+    return freshUser;
+  }, []);
+
   const changePassword = useCallback(async (payload: ChangeMyPasswordPayload) => {
     const token = getToken();
     if (!token) throw new Error("Tu sesión terminó. Inicia sesión de nuevo.");
@@ -151,10 +205,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mustChangePassword: user?.must_change_password === true,
       login,
       loginAdmin,
+      loginWithSocialCode,
+      register,
+      registerSocial,
+      refreshUser,
       changePassword,
       logout,
     }),
-    [user, setUser, loading, login, loginAdmin, changePassword, logout]
+    [user, setUser, loading, login, loginAdmin, loginWithSocialCode, register, registerSocial, refreshUser, changePassword, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

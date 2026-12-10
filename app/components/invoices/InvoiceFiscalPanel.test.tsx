@@ -7,7 +7,8 @@ import * as api from "@/src/services/invoice-billing.services";
 import InvoiceFiscalPanel from "./InvoiceFiscalPanel";
 
 vi.mock("@/app/components/layout/AppLayout", () => ({ default: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
-vi.mock("@/src/hooks/useAuth", () => ({ useAuth: () => ({ user: { role: "admin" } }) }));
+const auth = vi.hoisted(() => ({ role: "admin" }));
+vi.mock("@/src/hooks/useAuth", () => ({ useAuth: () => ({ user: { role: auth.role } }) }));
 vi.mock("@/src/services/invoice-billing.services", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/src/services/invoice-billing.services")>();
   return {
@@ -52,6 +53,7 @@ function arrange(value = fixture("valid")) {
 
 describe("panel fiscal de factura", () => {
   beforeEach(() => {
+    auth.role = "admin";
     vi.clearAllMocks();
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockResolvedValue(undefined) } });
   });
@@ -89,6 +91,18 @@ describe("panel fiscal de factura", () => {
     await user.click(within(dialog).getByRole("button", { name: "Emitir factura" }));
     await waitFor(() => expect(api.issueInvoiceBusiness).toHaveBeenCalledTimes(1));
     expect(await screen.findByText("Factura emitida y CFDI confirmado correctamente")).toBeInTheDocument();
+  });
+
+  it("Registro de clientes: el client de la empresa emite su factura; Ventas no", async () => {
+    auth.role = "client";
+    const view = arrange(fixture("unstamped"));
+    expect(await screen.findByRole("button", { name: "Emitir factura" })).toBeInTheDocument();
+    view.unmount();
+
+    auth.role = "sales";
+    arrange(fixture("unstamped"));
+    expect(await screen.findByText(/requieren permisos de administración o contabilidad/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Emitir factura" })).not.toBeInTheDocument();
   });
 
   it("deshabilita confirmación durante una emisión pendiente para evitar doble click", async () => {

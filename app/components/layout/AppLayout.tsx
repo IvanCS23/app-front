@@ -8,6 +8,7 @@ import { sessionRedirect } from "@/src/services/sessionGuard";
 import Navbar from "@/app/components/layout/Navbar";
 import Sidebar from "@/app/components/layout/Sidebar";
 import { menuItems } from "@/app/components/layout/MenuItems";
+import RegistrationNotices from "@/app/components/registration/RegistrationNotices";
 
 type AppLayoutProps = {
   children: React.ReactNode;
@@ -65,7 +66,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
   // Fase 6.32 (D7): guardia mínima, sólo experiencia de usuario; el backend
   // sigue siendo la autoridad. Sin token, al login; con contraseña temporal,
-  // a cambiarla.
+  // a cambiarla; un client sin datos fiscales, a completarlos.
   const redirectTo = isClient && !loading ? sessionRedirect(getToken(), user) : null;
 
   useEffect(() => {
@@ -121,6 +122,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
           isSidebarCollapsed ? "xl:ml-18" : "xl:ml-72"
         }`}
       >
+        {/* Registro de clientes: correo sin verificar, alta en Facturapi y modo prueba. */}
+        <RegistrationNotices />
         {children}
       </main>
     </div>

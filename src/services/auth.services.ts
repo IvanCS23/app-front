@@ -7,12 +7,26 @@ export interface LoginCredentials {
 
 export type CompanyIntegrationStatus = "pending" | "connected" | "disconnected" | "error";
 
+/** Registro de clientes: estado del alta en Facturapi (null: la dio de alta el operador). */
+export type PacSetupStatus = "pending" | "creating" | "ready" | "failed";
+
+export interface PacSetupState {
+  status: PacSetupStatus;
+  /** Código seguro (nunca el error crudo del PAC); sólo en failed. */
+  error_code: string | null;
+  message: string | null;
+  can_retry: boolean;
+}
+
 export interface AuthCompany {
   id: number;
   nombre: string;
   rfc: string | null;
   plan: string | null;
   integration_status: CompanyIntegrationStatus;
+  /** Registro de clientes: RFC, razón social, régimen y C.P. capturados. */
+  fiscal_data_complete?: boolean;
+  pac_setup?: PacSetupState | null;
 }
 
 export interface AuthUser {
@@ -23,6 +37,8 @@ export interface AuthUser {
   role: string;
   /** Fase 6.32: contraseña temporal; Laravel bloquea casi todo hasta cambiarla. */
   must_change_password?: boolean;
+  /** Registro de clientes: null mientras no confirme su correo. */
+  email_verified_at?: string | null;
   company: AuthCompany | null;
 }
 
