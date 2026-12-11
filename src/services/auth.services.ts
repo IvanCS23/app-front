@@ -1,4 +1,5 @@
 import { API_URL } from "@/src/config/api";
+import { resetDashboardTipDismissal } from "@/src/data/dashboardTip";
 import { translateApiMessage } from "@/src/services/http";
 export interface LoginCredentials {
   email: string;
@@ -241,4 +242,5 @@ export function getUser(): AuthUser | null {
 export function clearSession(): void {
   localStorage.removeItem("api_token");
   localStorage.removeItem("auth_user");
+  resetDashboardTipDismissal();
 }

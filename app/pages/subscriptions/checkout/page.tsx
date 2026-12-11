@@ -2,7 +2,7 @@
 
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Check,
@@ -58,60 +58,85 @@ function MercadoPagoBrand({ showWordmark = false }: { showWordmark?: boolean }) 
 
 function SubscriptionCheckoutContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const planId = searchParams.get("plan");
   const plan = subscriptionPlans.find((item) => item.id === planId) ?? null;
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethodId>("card");
   const [requiresInvoice, setRequiresInvoice] = useState(false);
   const [paymentNotice, setPaymentNotice] = useState<string | null>(null);
+  const [processing, setProcessing] = useState(false);
 
   const activeMethod = paymentMethods.find((method) => method.id === selectedMethod);
 
   const handlePaymentAttempt = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
+    if (processing) return;
+
+    // 1) Validación nativa de los campos required
     if (!event.currentTarget.checkValidity()) {
+      event.currentTarget.reportValidity();
       setPaymentNotice("Completa los campos obligatorios antes de continuar.");
       return;
     }
 
-    setPaymentNotice("Prueba de interfaz: no se procesó el pago ni se realizó ningún cargo.");
+    // 2) Validación adicional para facturación
+    if (requiresInvoice) {
+      const rfc = (event.currentTarget.elements.namedItem("rfc") as HTMLInputElement | null)?.value.trim();
+      const razon = (event.currentTarget.elements.namedItem("razon_social") as HTMLInputElement | null)?.value.trim();
+
+      if (!rfc || !razon) {
+        setPaymentNotice("Captura RFC y razón social para emitir la factura.");
+        return;
+      }
+    }
+
+    // 3) Simula el pago y redirige
+    setPaymentNotice(null);
+    setProcessing(true);
+
+    setTimeout(() => {
+      setProcessing(false);
+      const planParam = plan ? `?plan=${plan.id}` : "";
+      router.push(`/pages/subscriptions/success${planParam}`);
+    }, 1200);
   };
 
   return (
-      <div
-        className="-m-6 min-h-[calc(100vh-70px)] px-5 py-8 text-slate-900 sm:px-8 sm:py-6"
-        style={{
-          backgroundColor: "#F8F9FF",
-          backgroundImage:
-            "radial-gradient(#cbd5e1 1px, transparent 1px)",
-          backgroundSize: "24px 24px",
-        }}
-      >
-        <div className="mx-auto max-w-5xl">
-          <header className="mb-4">
-            <Link
-              href="/pages/subscriptions"
-              className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition-colors hover:text-blue-600"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Volver a planes
-            </Link>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-              Finalizar compra
-            </h1>
-          </header>
+    <div
+      className="-m-6 min-h-[calc(100vh-70px)] px-5 py-8 text-slate-900 sm:px-8 sm:py-6"
+      style={{
+        backgroundColor: "#F8F9FF",
+        backgroundImage:
+          "radial-gradient(#cbd5e1 1px, transparent 1px)",
+        backgroundSize: "24px 24px",
+      }}
+    >
+      <div className="mx-auto max-w-5xl">
+        <header className="mb-4">
+          <Link
+            href="/pages/subscriptions"
+            className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition-colors hover:text-blue-600"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Volver a planes
+          </Link>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            Finalizar compra
+          </h1>
+        </header>
 
-          {!plan ? (
-            <section role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
-              <h2 className="font-semibold text-amber-900">No se encontró el paquete</h2>
-              <p className="mt-1 text-sm text-amber-800">Regresa a la selección de planes para comenzar de nuevo.</p>
-              <Link href="/pages/subscriptions" className="mt-4 inline-flex text-sm font-semibold text-blue-700 hover:text-blue-800">
-                Ver planes disponibles
-              </Link>
-            </section>
-          ) : (
-            <form noValidate onSubmit={handlePaymentAttempt}>
-              <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+        {!plan ? (
+          <section role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
+            <h2 className="font-semibold text-amber-900">No se encontró el paquete</h2>
+            <p className="mt-1 text-sm text-amber-800">Regresa a la selección de planes para comenzar de nuevo.</p>
+            <Link href="/pages/subscriptions" className="mt-4 inline-flex text-sm font-semibold text-blue-700 hover:text-blue-800">
+              Ver planes disponibles
+            </Link>
+          </section>
+        ) : (
+          <form noValidate onSubmit={handlePaymentAttempt}>
+            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
               <section
                 aria-label="Método de pago y datos de facturación"
                 className="space-y-6 lg:col-span-7"
@@ -137,11 +162,12 @@ function SubscriptionCheckoutContent() {
                           role="tab"
                           aria-selected={isSelected}
                           aria-controls="payment-method-panel"
+                          disabled={processing}
                           onClick={() => {
                             setSelectedMethod(method.id);
                             setPaymentNotice(null);
                           }}
-                          className={`flex min-h-16 items-center gap-3 rounded-xl border-2 px-3 py-3 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
+                          className={`flex min-h-16 items-center gap-3 rounded-xl border-2 px-3 py-3 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
                             isSelected
                               ? "border-blue-600 bg-blue-50/60 text-blue-800"
                               : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-slate-50"
@@ -196,6 +222,7 @@ function SubscriptionCheckoutContent() {
                             autoComplete="off"
                             maxLength={19}
                             required
+                            disabled={processing}
                             placeholder="0000 0000 0000 0000"
                             className="box box-input"
                             onChange={() => setPaymentNotice(null)}
@@ -209,6 +236,7 @@ function SubscriptionCheckoutContent() {
                             type="text"
                             autoComplete="off"
                             required
+                            disabled={processing}
                             placeholder="Como aparece en la tarjeta"
                             className="box box-input"
                             onChange={() => setPaymentNotice(null)}
@@ -225,6 +253,7 @@ function SubscriptionCheckoutContent() {
                               autoComplete="off"
                               maxLength={5}
                               required
+                              disabled={processing}
                               placeholder="MM/AA"
                               className="box box-input"
                               onChange={() => setPaymentNotice(null)}
@@ -240,6 +269,7 @@ function SubscriptionCheckoutContent() {
                               autoComplete="off"
                               maxLength={4}
                               required
+                              disabled={processing}
                               placeholder="123"
                               className="box box-input"
                               onChange={() => setPaymentNotice(null)}
@@ -268,6 +298,7 @@ function SubscriptionCheckoutContent() {
                       id="require-invoice"
                       type="checkbox"
                       checked={requiresInvoice}
+                      disabled={processing}
                       onChange={(event) => {
                         setRequiresInvoice(event.target.checked);
                         setPaymentNotice(null);
@@ -282,11 +313,11 @@ function SubscriptionCheckoutContent() {
                       <div className="grid grid-cols-1 gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
                         <div>
                           <label htmlFor="rfc" className="mb-1.5 block text-sm font-medium text-slate-700">RFC</label>
-                          <input id="rfc" name="rfc" required placeholder="XAXX010101000" className="box box-input uppercase placeholder:normal-case" onChange={() => setPaymentNotice(null)} />
+                          <input id="rfc" name="rfc" required disabled={processing} placeholder="XAXX010101000" className="box box-input uppercase placeholder:normal-case" onChange={() => setPaymentNotice(null)} />
                         </div>
                         <div>
                           <label htmlFor="razon-social" className="mb-1.5 block text-sm font-medium text-slate-700">Razón social</label>
-                          <input id="razon-social" name="razon_social" required placeholder="Nombre o razón social" className="box box-input" onChange={() => setPaymentNotice(null)} />
+                          <input id="razon-social" name="razon_social" required disabled={processing} placeholder="Nombre o razón social" className="box box-input" onChange={() => setPaymentNotice(null)} />
                         </div>
                       </div>
                       <p className="mt-4 text-xs leading-5 text-slate-500">
@@ -344,21 +375,39 @@ function SubscriptionCheckoutContent() {
                   )}
                   <button
                     type="submit"
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#009EE3] px-6 py-3.5 text-base font-semibold text-white shadow-sm shadow-sky-500/25 transition-all hover:bg-[#0089C7] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#009EE3] focus-visible:ring-offset-2 active:bg-[#0077AE]"
+                    disabled={processing}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#009EE3] px-6 py-3.5 text-base font-semibold text-white shadow-sm shadow-sky-500/25 transition-all hover:bg-[#0089C7] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#009EE3] focus-visible:ring-offset-2 active:bg-[#0077AE] disabled:cursor-not-allowed disabled:opacity-70"
                   >
-                    {selectedMethod === "wallet" ? "Pagar con Mercado Pago" : "Pagar en línea"}
-                    <span aria-hidden="true">· ${formatSubscriptionPrice(plan.price)} MXN</span>
+                    {processing ? (
+                      <>
+                        <svg
+                          className="h-4 w-4 animate-spin"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                        </svg>
+                        Procesando pago...
+                      </>
+                    ) : (
+                      <>
+                        {selectedMethod === "wallet" ? "Pagar con Mercado Pago" : "Pagar en línea"}
+                        <span aria-hidden="true">· ${formatSubscriptionPrice(plan.price)} MXN</span>
+                      </>
+                    )}
                   </button>
                   <p role="note" className="mt-4 text-center text-xs leading-5 text-slate-500">
                     Modo de prueba: no se enviarán datos ni se realizará ningún cargo.
                   </p>
                 </div>
               </aside>
-              </div>
-            </form>
-          )}
-        </div>
+            </div>
+          </form>
+        )}
       </div>
+    </div>
   );
 }
 
