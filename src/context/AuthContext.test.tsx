@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useContext } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext, AuthProvider } from "./AuthContext";
+import { DASHBOARD_TIP_DISMISSED_KEY } from "@/src/data/dashboardTip";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
@@ -10,6 +11,11 @@ const cachedUser = { id: 7, name: "Admin E2E", email: "admin@example.com", must_
 function Probe() {
   const auth = useContext(AuthContext);
   return <p data-testid="probe">{auth?.loading ? "cargando" : (auth?.user?.name ?? "sin usuario")}</p>;
+}
+
+function LoginProbe() {
+  const auth = useContext(AuthContext);
+  return <button onClick={() => void auth?.login({ email: "admin@example.com", password: "password" })}>Iniciar sesión</button>;
 }
 
 // AuthProvider envuelve window.fetch (aviso de contraseña temporal, 6.32): se
@@ -61,5 +67,17 @@ describe("GET /api/user al cargar (Fase 6.35, D10)", () => {
 
     await waitFor(() => expect(screen.getByTestId("probe")).toHaveTextContent("Nombre nuevo"));
     expect(localStorage.getItem("api_token")).toBe("token-valido");
+  });
+
+  it("un nuevo inicio de sesión permite mostrar el tip otra vez", async () => {
+    localStorage.removeItem("api_token");
+    localStorage.setItem(DASHBOARD_TIP_DISMISSED_KEY, "true");
+    mockMe(new Response(JSON.stringify({ token: "nuevo-token", user: cachedUser }), { status: 200 }));
+    render(<AuthProvider><LoginProbe /></AuthProvider>);
+
+    fireEvent.click(screen.getByRole("button", { name: "Iniciar sesión" }));
+
+    await waitFor(() => expect(localStorage.getItem("api_token")).toBe("nuevo-token"));
+    expect(localStorage.getItem(DASHBOARD_TIP_DISMISSED_KEY)).toBeNull();
   });
 });

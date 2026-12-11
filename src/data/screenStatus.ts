@@ -2,7 +2,7 @@
  * Fase 6.24 — Honestidad de la interfaz.
  *
  * Única fuente de verdad sobre el estado de cada pantalla:
- * - real: conectada a la API Laravel.
+ * - real: pantalla funcional; usa la API cuando la función lo requiere.
  * - demo: maqueta navegable que no guarda ni envía nada.
  * - unavailable: enlazada desde el menú o Configuración, pero sin página.
  *
@@ -17,9 +17,11 @@ export type ScreenStatus = "real" | "demo" | "unavailable";
 export type NavState = ScreenStatus | "hidden";
 
 export const SCREEN_STATUS: Readonly<Record<string, ScreenStatus>> = {
-  // Reales (API Laravel). El Dashboard es la portada tras el login: se
-  // conserva como real y sus indicadores de ejemplo llevan su propio aviso.
+  // Pantallas funcionales. El Dashboard conserva sus avisos para indicadores de ejemplo.
   "/pages/dashboard": "real",
+  "/pages/tips": "real",
+  "/pages/resources": "real",
+  "/pages/invoices/center": "real",
   "/pages/invoices/consult": "real",
   "/pages/invoices/[id]": "real",
   "/pages/catalogs/clients": "real",
