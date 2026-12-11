@@ -365,7 +365,7 @@ export default function CompanyFiscalPage() {
                   </dl>
                 )}
               </section>
-              {data && organization !== null && (
+              {/* {data && organization !== null && (
                 <CompanyLogoCard
                   data={data}
                   canEdit={canEdit}
@@ -375,7 +375,7 @@ export default function CompanyFiscalPage() {
                     setToast({ message: "Logotipo guardado en Facturapi. Se usará en los PDF nuevos.", type: "success" });
                   }}
                 />
-              )}
+              )} */}
             </aside>
           </div>
         )}

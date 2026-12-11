@@ -84,6 +84,7 @@ export const menuGroups: MenuGroup[] = [
         subMenu: [
           { label: "Agregar Addenda", href: "/pages/invoices/addenda" },
           { label: "Carga XML", href: "/pages/invoices/xml" },
+          { label: "Centro de facturas", href: "/pages/invoices/center" },
           { label: "Consultar", href: "/pages/invoices/consult" },
           { label: "Descarga de Facturas", href: "/pages/invoices/DownloadInvoices" },
           { label: "Facturación masiva", href: "/pages/invoices/massive" },

@@ -11,9 +11,13 @@ import { menuItems } from "@/app/components/layout/MenuItems";
 
 type AppLayoutProps = {
   children: React.ReactNode;
+  hideNavigation?: boolean;
 };
 
-export default function AppLayout({ children }: AppLayoutProps) {
+export default function AppLayout({
+  children,
+  hideNavigation = false,
+}: AppLayoutProps) {
   const pathname = usePathname(); // ← Obtener la ruta actual
   const router = useRouter();
   const { user, loading } = useAuth();
@@ -91,10 +95,16 @@ export default function AppLayout({ children }: AppLayoutProps) {
   if (!isClient || redirectTo) {
     return (
       <div className="min-h-screen bg-[#F8FAFC]">
-        <div className="fixed left-0 top-0 z-50 h-screen w-72 border-r border-gray-200 bg-white" />
-        <div className="xl:ml-72">
-          <div className="sticky top-0 z-30 h-[70px] border-b border-[#E2E8F0] bg-white" />
-          <main className="p-6">{redirectTo ? null : children}</main>
+        {!hideNavigation && (
+          <div className="fixed left-0 top-0 z-50 h-screen w-72 border-r border-gray-200 bg-white" />
+        )}
+        <div className={hideNavigation ? "" : "xl:ml-72"}>
+          {!hideNavigation && (
+            <div className="sticky top-0 z-30 h-[70px] border-b border-[#E2E8F0] bg-white" />
+          )}
+          <main className={hideNavigation ? "" : "p-6"}>
+            {redirectTo ? null : children}
+          </main>
         </div>
       </div>
     );
@@ -102,24 +112,32 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
-      <Sidebar
-        isOpenMobile={isSidebarOpenMobile}
-        isCollapsed={isSidebarCollapsed}
-        activeItem={activeItem}
-        onCloseMobile={() => setIsSidebarOpenMobile(false)}
-        onToggleCollapse={handleToggleCollapse}
-        onChangeSection={setActiveItem}
-      />
+      {!hideNavigation && (
+        <>
+          <Sidebar
+            isOpenMobile={isSidebarOpenMobile}
+            isCollapsed={isSidebarCollapsed}
+            activeItem={activeItem}
+            onCloseMobile={() => setIsSidebarOpenMobile(false)}
+            onToggleCollapse={handleToggleCollapse}
+            onChangeSection={setActiveItem}
+          />
 
-      <Navbar
-        onOpenSidebar={() => setIsSidebarOpenMobile(true)}
-        isCollapsed={isSidebarCollapsed}
-      />
+          <Navbar
+            onOpenSidebar={() => setIsSidebarOpenMobile(true)}
+            isCollapsed={isSidebarCollapsed}
+          />
+        </>
+      )}
 
       <main
-        className={`p-6 pt-4 transition-all duration-300 ${
-          isSidebarCollapsed ? "xl:ml-18" : "xl:ml-72"
-        }`}
+        className={
+          hideNavigation
+            ? ""
+            : `p-6 pt-4 transition-all duration-300 ${
+                isSidebarCollapsed ? "xl:ml-18" : "xl:ml-72"
+              }`
+        }
       >
         {children}
       </main>

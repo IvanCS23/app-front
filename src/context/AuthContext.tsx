@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { API_URL } from "@/src/config/api";
+import { resetDashboardTipDismissal } from "@/src/data/dashboardTip";
 import { watchPasswordChangeRequired } from "@/src/services/http";
 import { adminLoginRequest } from "@/src/services/adminAuth.services";
 import {
@@ -106,6 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (credentials: LoginCredentials) => {
     const { token, user: loggedInUser } = await loginRequest(credentials);
+    resetDashboardTipDismissal();
     saveSession(token, loggedInUser);
     setUserState(loggedInUser);
     return loggedInUser;
@@ -113,6 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginAdmin = useCallback(async (credentials: LoginCredentials) => {
     const { token, user: loggedInUser } = await adminLoginRequest(credentials);
+    resetDashboardTipDismissal();
     saveSession(token, loggedInUser);
     setUserState(loggedInUser);
     return loggedInUser;

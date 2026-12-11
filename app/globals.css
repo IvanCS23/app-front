@@ -55,16 +55,16 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #F1F5F9;
+  background: #ffffff;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #165ccc ;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #0b4199;
 }
 
 /* Scrollbar del sidebar (oscuro) */
@@ -220,7 +220,7 @@ select.box {
 /* Tarjeta blanca estándar */
 .app-card {
   background: #ffffff;
-  border: 1px solid #E2E8F0;
+  border: 2px solid #E2E8F0;
   border-radius: 0.75rem;
   box-shadow: 0 1px 3px rgba(0,0,0,0.06);
 }

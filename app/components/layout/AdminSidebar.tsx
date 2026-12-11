@@ -12,7 +12,9 @@ import {
   CreditCard,
   FileText,
   History,
+  Lightbulb,
   LayoutDashboard,
+  BookOpen,
   Package,
   Receipt,
   Settings,
@@ -59,11 +61,13 @@ const menuGroups: SidebarGroup[] = [
     items: [
       { label: "Clientes", icon: Building2, href: "/admin/clients/catalog" },
       { label: "Usuarios", icon: Users, href: "/admin/usuarios" },
+      { label: "Tips", icon: Lightbulb, href: "/admin/tips" },
+      { label: "Recursos", icon: BookOpen, href: "/admin/resources" },
       {
         label: "Facturas y CFDI",
         icon: Receipt,
         children: [
-          { label: "Todos los CFDI", href: "/admin/cfdi" },
+          { label: "Todos los CFDI", href: "/admin/invoices" },
           { label: "Emitidas", href: "/admin/cfdi/emitidas" },
           { label: "Canceladas", href: "/admin/cfdi/canceladas" },
           { label: "No aceptadas por clientes", href: "/admin/cfdi/no-aceptadas" },
