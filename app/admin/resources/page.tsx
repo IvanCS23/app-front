@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   AlertTriangle,
@@ -15,15 +15,29 @@ import {
 } from "lucide-react";
 import { useOpenAdminSidebar } from "@/app/admin/AdminSidebarContext";
 import Navbar from "@/app/components/layout/Navbar";
+import {
+  createPlatformResource,
+  deletePlatformResource,
+  ensureLibraryCategory,
+  getPlatformResources,
+  updatePlatformResource,
+} from "@/src/services/library.services";
+import type { LibraryResource, LibraryTypeKey } from "@/src/types/library";
 
+/**
+ * FAC-26: los recursos se guardan en la API (sólo el operador de la
+ * plataforma puede escribir; a otro admin el backend le responde 403).
+ * Gratis/Premium son los tipos free/paid; la categoría se elige por nombre
+ * y, si aún no existe en la biblioteca, se crea al guardar.
+ */
 type ResourceType = "Gratis" | "Premium";
 
-type ResourceCategory =
-  | "Facturación"
-  | "CFDI y SAT"
-  | "Regímenes fiscales"
-  | "Pagos y cobranza"
-  | "Buenas prácticas";
+const TYPE_KEYS: Record<ResourceType, LibraryTypeKey> = {
+  Gratis: "free",
+  Premium: "paid",
+};
+
+type ResourceCategory = string;
 
 type Resource = {
   id: number;
@@ -81,44 +95,35 @@ const typeStyles: Record<
   },
 };
 
-const initialResources: Resource[] = [
-  {
-    id: 1,
-    name: "Guía para emitir una factura",
-    content:
-      "Conoce los pasos para crear y emitir una factura, desde la captura de los datos del cliente hasta la descarga de los archivos XML y PDF.",
-    type: "Gratis",
-    category: "Facturación",
-  },
-  {
-    id: 2,
-    name: "Requisitos de CFDI 4.0",
-    content:
-      "Consulta los datos fiscales que necesitas para emitir un CFDI 4.0: nombre o razón social, RFC, régimen fiscal y código postal del receptor.",
-    type: "Gratis",
-    category: "CFDI y SAT",
-  },
-  {
-    id: 3,
-    name: "Cancelación de facturas",
-    content:
-      "Revisa cómo solicitar la cancelación de un CFDI, cuándo se requiere aceptación del receptor y cómo dar seguimiento al estado de la solicitud.",
-    type: "Gratis",
-    category: "CFDI y SAT",
-  },
-  {
-    id: 4,
-    name: "Resguardo de comprobantes fiscales",
-    content:
-      "Aprende buenas prácticas para organizar y conservar los XML y PDF de tus comprobantes para consultarlos cuando los necesites.",
-    type: "Premium",
-    category: "Buenas prácticas",
-  },
-];
+/** Categoría sin estilo propio (creada fuera de esta pantalla). */
+const DEFAULT_CATEGORY_STYLE = {
+  className: "bg-slate-100 text-slate-700 border-slate-200",
+  dot: "bg-slate-500",
+};
+
+function styleOf(category: ResourceCategory) {
+  return categoryStyles[category] ?? DEFAULT_CATEGORY_STYLE;
+}
+
+function toResource(resource: LibraryResource): Resource {
+  return {
+    id: resource.id,
+    name: resource.name,
+    content: resource.content ?? "",
+    type: resource.type?.key === "paid" ? "Premium" : "Gratis",
+    category: resource.category?.name ?? "Sin categoría",
+  };
+}
+
+function messageOf(reason: unknown, fallback: string): string {
+  return reason instanceof Error && reason.message ? reason.message : fallback;
+}
 
 export default function AdminResourcesPage() {
   const openAdminSidebar = useOpenAdminSidebar();
-  const [resources, setResources] = useState<Resource[]>(initialResources);
+  const [resources, setResources] = useState<Resource[] | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [dialog, setDialog] = useState<
     | { type: "create" }
     | { type: "view" | "edit" | "delete"; resource: Resource }
@@ -138,6 +143,28 @@ export default function AdminResourcesPage() {
     const timer = setTimeout(() => setToast(null), 5000);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  // Después de cada cambio se vuelve a leer del servidor.
+  const loadResources = useCallback(async () => {
+    try {
+      setResources((await getPlatformResources()).map(toResource));
+      setListError(null);
+    } catch (reason) {
+      setListError(messageOf(reason, "No fue posible cargar los recursos."));
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadResources();
+  }, [loadResources]);
+
+  // Las categorías fijas de la pantalla y las que ya traigan los recursos.
+  const categoryOptions = [
+    ...RESOURCE_CATEGORIES,
+    ...Array.from(new Set((resources ?? []).map((resource) => resource.category))).filter(
+      (category) => !RESOURCE_CATEGORIES.includes(category),
+    ),
+  ];
 
   const openCreate = () => {
     setFormName("");
@@ -172,8 +199,9 @@ export default function AdminResourcesPage() {
     setError(null);
   };
 
-  const handleSave = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saving) return;
     const name = formName.trim();
     const content = formContent.trim();
 
@@ -194,43 +222,53 @@ export default function AdminResourcesPage() {
       return;
     }
 
-    if (dialog?.type === "create") {
-      const nextId = Math.max(0, ...resources.map((resource) => resource.id)) + 1;
-      setResources((current) => [
-        ...current,
-        { id: nextId, name, content, type: formType, category: formCategory },
-      ]);
-      setToast({
-        message: `El recurso "${name}" se registró correctamente.`,
-        tone: "success",
-      });
-    } else if (dialog?.type === "edit") {
-      setResources((current) =>
-        current.map((resource) =>
-          resource.id === dialog.resource.id
-            ? { ...resource, name, content, type: formType, category: formCategory }
-            : resource,
-        ),
-      );
-      setToast({
-        message: `El recurso "${name}" se actualizó correctamente.`,
-        tone: "success",
-      });
-    }
+    if (dialog?.type !== "create" && dialog?.type !== "edit") return;
 
-    closeDialog();
+    setSaving(true);
+    try {
+      const payload = {
+        library_category_id: await ensureLibraryCategory(formCategory),
+        type: TYPE_KEYS[formType],
+        name,
+        content,
+      };
+
+      if (dialog.type === "create") {
+        await createPlatformResource(payload);
+      } else {
+        await updatePlatformResource(dialog.resource.id, payload);
+      }
+
+      await loadResources();
+      setToast({
+        message: `El recurso "${name}" se ${dialog.type === "create" ? "registró" : "actualizó"} correctamente.`,
+        tone: "success",
+      });
+      closeDialog();
+    } catch (reason) {
+      setError(messageOf(reason, "No fue posible guardar el recurso."));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleDelete = () => {
-    if (dialog?.type !== "delete") return;
-    setResources((current) =>
-      current.filter((resource) => resource.id !== dialog.resource.id),
-    );
-    setToast({
-      message: `El recurso "${dialog.resource.name}" se eliminó correctamente.`,
-      tone: "danger",
-    });
-    closeDialog();
+  const handleDelete = async () => {
+    if (dialog?.type !== "delete" || saving) return;
+
+    setSaving(true);
+    try {
+      await deletePlatformResource(dialog.resource.id);
+      await loadResources();
+      setToast({
+        message: `El recurso "${dialog.resource.name}" se eliminó correctamente.`,
+        tone: "danger",
+      });
+      closeDialog();
+    } catch (reason) {
+      setError(messageOf(reason, "No fue posible eliminar el recurso."));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -278,7 +316,19 @@ export default function AdminResourcesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
-                  {resources.length === 0 ? (
+                  {listError ? (
+                    <tr>
+                      <td colSpan={6} role="alert" className="px-6 py-10 text-center text-sm text-rose-600">
+                        {listError}
+                      </td>
+                    </tr>
+                  ) : resources === null ? (
+                    <tr>
+                      <td colSpan={6} className="px-6 py-10 text-center text-sm text-slate-500">
+                        Cargando recursos…
+                      </td>
+                    </tr>
+                  ) : resources.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-6 py-10 text-center text-sm text-slate-500">
                         No hay recursos registrados todavía.
@@ -288,7 +338,7 @@ export default function AdminResourcesPage() {
                     resources.map((resource) => {
                       const typeStyle = typeStyles[resource.type];
                       const TypeIcon = typeStyle.icon;
-                      const catStyle = categoryStyles[resource.category];
+                      const catStyle = styleOf(resource.category);
 
                       return (
                         <tr
@@ -389,7 +439,7 @@ export default function AdminResourcesPage() {
                         <p className="mt-0.5 text-xs text-slate-500">
                           {dialog.type === "delete"
                             ? "Esta acción no se puede deshacer."
-                            : "Los cambios se guardan solo en esta vista de demostración."}
+                            : "Los cambios se publican para todos los clientes."}
                         </p>
                       </div>
                     </div>
@@ -437,10 +487,10 @@ export default function AdminResourcesPage() {
                             </span>
                             <div className="mt-1">
                               <span
-                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${categoryStyles[dialog.resource.category].className}`}
+                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${styleOf(dialog.resource.category).className}`}
                               >
                                 <span
-                                  className={`h-1.5 w-1.5 rounded-full ${categoryStyles[dialog.resource.category].dot}`}
+                                  className={`h-1.5 w-1.5 rounded-full ${styleOf(dialog.resource.category).dot}`}
                                 />
                                 {dialog.resource.category}
                               </span>
@@ -558,12 +608,12 @@ export default function AdminResourcesPage() {
                                 required
                                 value={formCategory}
                                 onChange={(event) => {
-                                  setFormCategory(event.target.value as ResourceCategory);
+                                  setFormCategory(event.target.value);
                                   setError(null);
                                 }}
                                 className="h-10 w-full appearance-none rounded-lg border-2 border-slate-200 bg-white px-3 pr-9 text-sm text-slate-700 outline-none transition hover:bg-slate-100 focus:border-[#2563eb]"
                               >
-                                {RESOURCE_CATEGORIES.map((category) => (
+                                {categoryOptions.map((category) => (
                                   <option key={category} value={category}>
                                     {category}
                                   </option>
@@ -600,7 +650,8 @@ export default function AdminResourcesPage() {
                           </button>
                           <button
                             type="submit"
-                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1d4ed8] sm:w-auto"
+                            disabled={saving}
+                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1d4ed8] disabled:opacity-60 sm:w-auto"
                           >
                             {dialog.type === "create" ? "Registrar" : "Guardar cambios"}
                           </button>
@@ -615,6 +666,12 @@ export default function AdminResourcesPage() {
                           <strong>{dialog.resource.name}</strong>? Esta acción no
                           se puede deshacer.
                         </p>
+                        {error && (
+                          <p className="mt-2 flex items-center gap-1 text-xs text-rose-600">
+                            <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                            {error}
+                          </p>
+                        )}
                         <div className="mt-4 flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:justify-end">
                           <button
                             type="button"
@@ -626,7 +683,8 @@ export default function AdminResourcesPage() {
                           <button
                             type="button"
                             onClick={handleDelete}
-                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 sm:w-auto"
+                            disabled={saving}
+                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-60 sm:w-auto"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             Eliminar recurso
