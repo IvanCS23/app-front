@@ -61,6 +61,8 @@ export interface AuthContextValue {
   /** Fase 6.32: cambia la propia contraseña y guarda el token nuevo (D1). */
   changePassword: (payload: ChangeMyPasswordPayload) => Promise<AuthUser>;
   logout: () => Promise<void>;
+  /** Termina la sesión en este navegador y la revoca en Laravel; no navega. */
+  closeSession: () => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(
@@ -88,10 +90,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     getMeRequest(token)
       .then((freshUser) => {
+        // La sesión se cerró o cambió mientras llegaba la respuesta.
+        if (getToken() !== token) return;
         setUserState(freshUser);
         saveUser(freshUser);
       })
       .catch((error: unknown) => {
+        if (getToken() !== token) return;
         // Fase 6.35 (D10): sólo un 401 cierra la sesión. Un 429 (límite de
         // peticiones), un 5xx o un error de red conservan el token y el
         // usuario guardado; la siguiente llamada lo vuelve a intentar.
@@ -126,7 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (credentials: LoginCredentials) => {
-    const { token, user: loggedInUser } = await loginRequest(credentials);
+    const { token, user: loggedInUser } = await loginRequest(credentials, "app");
     resetDashboardTipDismissal();
     saveSession(token, loggedInUser);
     setUserState(loggedInUser);
@@ -199,6 +204,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push("/login");
   }, [router]);
 
+  const closeSession = useCallback(() => {
+    const token = getToken();
+    clearSession();
+    setUserState(null);
+    if (token) {
+      logoutRequest(token).catch((error: unknown) => {
+        console.error("No se pudo cerrar sesión en el backend:", error);
+      });
+    }
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -214,8 +230,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshUser,
       changePassword,
       logout,
+      closeSession,
     }),
-    [user, setUser, loading, login, loginAdmin, loginWithSocialCode, register, registerSocial, refreshUser, changePassword, logout]
+    [user, setUser, loading, login, loginAdmin, loginWithSocialCode, register, registerSocial, refreshUser, changePassword, logout, closeSession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

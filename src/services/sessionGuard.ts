@@ -1,6 +1,7 @@
-import type { AuthUser } from "@/src/services/auth.services";
+import type { AuthUser, LoginPortal } from "@/src/services/auth.services";
 
 export const LOGIN_PATH = "/login";
+export const ADMIN_LOGIN_PATH = "/admin/login";
 export const CHANGE_PASSWORD_PATH = "/cambiar-contrasena";
 export const COMPLETE_REGISTRATION_PATH = "/registro/completar";
 
@@ -8,6 +9,15 @@ type GuardedUser = Pick<AuthUser, "must_change_password"> & {
   role?: AuthUser["role"];
   company?: { fiscal_data_complete?: boolean } | null;
 };
+
+/**
+ * Las dos consolas comparten localStorage: una sesión abierta en un portal
+ * puede llegar al otro. El layout la cierra y vuelve a su login, sin explicar
+ * el motivo. Sólo experiencia de usuario: quien decide el portal es Laravel.
+ */
+export function isWrongPortal(portal: LoginPortal, user: Pick<AuthUser, "role"> | null): boolean {
+  return user !== null && (user.role === "admin") !== (portal === "admin");
+}
 
 /**
  * Fase 6.32 (D7): a dónde mandar a quien abre una pantalla protegida.

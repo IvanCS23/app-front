@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation"; // ← Importar usePathname
 import { useAuth } from "@/src/hooks/useAuth";
 import { getToken } from "@/src/services/auth.services";
-import { sessionRedirect } from "@/src/services/sessionGuard";
+import { LOGIN_PATH, isWrongPortal, sessionRedirect } from "@/src/services/sessionGuard";
 import Navbar from "@/app/components/layout/Navbar";
 import Sidebar from "@/app/components/layout/Sidebar";
 import { menuItems } from "@/app/components/layout/MenuItems";
@@ -21,7 +21,7 @@ export default function AppLayout({
 }: AppLayoutProps) {
   const pathname = usePathname(); // ← Obtener la ruta actual
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const { user, loading, closeSession } = useAuth();
   const [isSidebarOpenMobile, setIsSidebarOpenMobile] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isClient, setIsClient] = useState(false);
@@ -70,12 +70,16 @@ export default function AppLayout({
 
   // Fase 6.32 (D7): guardia mínima, sólo experiencia de usuario; el backend
   // sigue siendo la autoridad. Sin token, al login; con contraseña temporal,
-  // a cambiarla; un client sin datos fiscales, a completarlos.
-  const redirectTo = isClient && !loading ? sessionRedirect(getToken(), user) : null;
+  // a cambiarla; un client sin datos fiscales, a completarlos. La sesión de
+  // la consola administrativa se cierra y vuelve al login.
+  const isReady = isClient && !loading;
+  const wrongPortal = isReady && isWrongPortal("app", user);
+  const redirectTo = wrongPortal ? LOGIN_PATH : isReady ? sessionRedirect(getToken(), user) : null;
 
   useEffect(() => {
+    if (wrongPortal) closeSession();
     if (redirectTo) router.replace(redirectTo);
-  }, [redirectTo, router]);
+  }, [closeSession, redirectTo, router, wrongPortal]);
 
   // Cargar estado del sidebar
   useEffect(() => {
