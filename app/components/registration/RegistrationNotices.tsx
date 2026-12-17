@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { AlertTriangle, FlaskConical, Info, Loader2, MailWarning, RotateCcw } from "lucide-react";
+import TrialActivation from "@/app/components/registration/TrialActivation";
 import { useAuth } from "@/src/hooks/useAuth";
+import { useTrial } from "@/src/hooks/useTrial";
 import { pacSetupNotice } from "@/src/lib/registration";
-import { getTrialStatus, resendVerificationRequest, retryPacSetupRequest, type TrialStatus } from "@/src/services/registration.services";
+import { resendVerificationRequest, retryPacSetupRequest } from "@/src/services/registration.services";
 
 /**
  * Registro de clientes: avisos de una cuenta recién creada. Sólo
@@ -102,27 +105,26 @@ function formatDate(value: string): string {
 }
 
 /**
- * Modo prueba: facturas sin validez fiscal con el paquete de prueba. Sólo
- * se consulta para empresas del autorregistro (traen pac_setup), para no
- * sumar una llamada en cada pantalla de las demás.
+ * Modo prueba: facturas sin validez fiscal con el paquete de prueba, o el
+ * botón para activarla si aún no lo hace (en /pages/subscriptions no: esa
+ * pantalla ya lo muestra).
  */
 export function TrialNotice() {
-  const { user } = useAuth();
-  const selfRegistered = user?.role === "client" && user.company?.pac_setup != null;
-  const [trial, setTrial] = useState<TrialStatus | null>(null);
+  const pathname = usePathname();
+  const trial = useTrial();
 
-  useEffect(() => {
-    if (!selfRegistered) return;
-    let active = true;
-    void getTrialStatus().then((status) => {
-      if (active) setTrial(status);
-    });
-    return () => {
-      active = false;
-    };
-  }, [selfRegistered]);
+  if (trial?.status === "available" && pathname !== "/pages/subscriptions") {
+    return (
+      <div role="note" className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 text-sm ${box.info}`}>
+        <p className="min-w-0 flex-1">
+          <strong className="font-semibold">Modo prueba:</strong> prueba la facturación con {trial.total} facturas sin validez fiscal.
+        </p>
+        <TrialActivation trial={trial} />
+      </div>
+    );
+  }
 
-  if (!selfRegistered || !trial?.active) return null;
+  if (!trial?.active) return null;
 
   return (
     <div role="note" className={`flex items-center gap-3 rounded-xl border p-3 text-sm ${box.info}`}>

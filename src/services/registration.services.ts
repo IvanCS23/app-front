@@ -138,15 +138,22 @@ export async function retryPacSetupRequest(): Promise<PacSetupState> {
   return body.pac_setup;
 }
 
+/** Lo que le falta a la empresa para activar su prueba (TrialPackageService). */
+export type TrialRequirement = "email_verified" | "fiscal_data" | "pac_setup" | "pac_organization";
+
 export interface TrialStatus {
+  /** Cuenta en el saldo de la empresa, aunque ya no le queden facturas. */
   active: boolean;
+  /** unavailable: no la ha activado y ya opera en Live, donde no sirve. */
+  status: "available" | "unavailable" | "active" | "exhausted" | "expired" | "used";
+  missing_requirements: TrialRequirement[];
   total: number;
   used: number;
   remaining: number;
   expires_at: string | null;
 }
 
-/** GET /api/billing/stamps → paquete de prueba vigente; null si no hay (o no se pudo leer). */
+/** GET /api/billing/stamps → estado de la prueba de la empresa; null si no se pudo leer. */
 export async function getTrialStatus(): Promise<TrialStatus | null> {
   try {
     const response = await fetch(`${API_URL}/api/billing/stamps`, { headers: getAuthHeaders() });
@@ -157,6 +164,13 @@ export async function getTrialStatus(): Promise<TrialStatus | null> {
   } catch {
     return null;
   }
+}
+
+/** POST /api/billing/trial/activate: sólo client, una vez por empresa. */
+export async function activateTrialRequest(): Promise<void> {
+  const response = await postJson("/api/billing/trial/activate", undefined, getAuthHeaders());
+
+  if (!response.ok) throw await registrationError(response, "No se pudo activar la prueba.");
 }
 
 /**

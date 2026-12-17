@@ -54,7 +54,7 @@ describe("nueva venta", () => {
     fireEvent.change(await screen.findByLabelText("Cliente"), { target: { value: "3" } });
     fireEvent.change(screen.getByLabelText("Forma de pago"), { target: { value: "03" } });
     fireEvent.change(screen.getByLabelText("Método de pago"), { target: { value: "PUE" } });
-    fireEvent.click(screen.getByRole("button", { name: /Crear venta/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Crear factura/ }));
 
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/pages/sales/31"));
     expect(sales.createSale).toHaveBeenCalledWith({ client_id: 3, notes: null, payment_form: "03", payment_method: "PUE" });
@@ -68,7 +68,7 @@ describe("nueva venta", () => {
     fireEvent.change(screen.getByLabelText("Método de pago"), { target: { value: "PUE" } });
 
     expect(screen.getByRole("alert")).toHaveTextContent("Con método de pago PUE");
-    expect(screen.getByRole("button", { name: /Crear venta/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Crear factura/ })).toBeDisabled();
   });
 
   it("Fase 6.28: PPD aparece deshabilitado y explica que falta el complemento de pago", async () => {
@@ -223,7 +223,7 @@ describe("venta existente", () => {
     vi.mocked(sales.getSale).mockResolvedValue(saleFixture({ status: "cancelled" }));
     render(<SaleEditor saleId={7} />);
 
-    expect(await screen.findByText("La venta está cancelada y no puede facturarse.")).toBeInTheDocument();
+    expect(await screen.findByText("La factura está cancelada y no puede facturarse.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Facturar/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("form", { name: "Agregar concepto" })).not.toBeInTheDocument();
   });

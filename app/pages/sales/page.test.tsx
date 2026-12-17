@@ -50,8 +50,10 @@ describe("lista de ventas (Fase 6.25)", () => {
     vi.mocked(sales.getSales).mockResolvedValue(saleCollectionFixture([]));
     render(<SalesPage />);
 
-    expect(await screen.findByText("No hay ventas con estos filtros.")).toBeInTheDocument();
-    screen.getAllByRole("link", { name: /Nueva venta/ }).forEach((link) => expect(link).toHaveAttribute("href", "/pages/sales/new"));
+    expect(await screen.findByText("No hay facturas con estos filtros.")).toBeInTheDocument();
+    const links = screen.getAllByRole("link", { name: /Nueva factura/i });
+    expect(links).toHaveLength(2);
+    links.forEach((link) => expect(link).toHaveAttribute("href", "/pages/sales/new"));
   });
 
   it("muestra el error de carga", async () => {

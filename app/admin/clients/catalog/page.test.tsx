@@ -2,6 +2,10 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import AdminClientsCatalogPage from "./page";
 
+const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: routerPush }) }));
+
 vi.mock("@/app/admin/AdminSidebarContext", () => ({
   useOpenAdminSidebar: () => vi.fn(),
 }));
@@ -26,16 +30,20 @@ describe("AdminClientsCatalogPage demo interactions", () => {
     expect(within(table).queryByText("Comercial del Centro, S.A. de C.V.")).not.toBeInTheDocument();
 
     fireEvent.change(search, { target: { value: "" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "Registros por página" }), {
-      target: { value: "3" },
-    });
+    expect(within(table).getByText("Comercial del Centro, S.A. de C.V.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Página siguiente" }));
 
-    expect(within(table).getByText("Tecnología Avanzada del Norte, S.A. de C.V.")).toBeInTheDocument();
+    expect(within(table).getByText("Servicios Industriales del Norte, S.A. de C.V.")).toBeInTheDocument();
     expect(within(table).queryByText("Comercial del Centro, S.A. de C.V.")).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Registros por página" }), {
+      target: { value: "25" },
+    });
+    // 20 clientes de muestra y el encabezado.
+    expect(within(table).getAllByRole("row")).toHaveLength(21);
   });
 
-  it("edits and deletes sample clients locally; row actions are icon-only", () => {
+  it("opens the edit page and deactivates sample clients locally; row actions are icon-only", () => {
     render(<AdminClientsCatalogPage />);
 
     const editButton = screen.getByRole("button", {
@@ -43,43 +51,33 @@ describe("AdminClientsCatalogPage demo interactions", () => {
     });
     expect(editButton).toHaveTextContent(/^$/);
     fireEvent.click(editButton);
+    expect(routerPush).toHaveBeenCalledWith("/admin/clients/edit");
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Razón social" }), {
-      target: { value: "Empresa editada de prueba" },
+    const deactivateButton = screen.getByRole("button", {
+      name: "Desactivar Logística del Pacífico, S.A. de C.V.",
     });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar en esta vista" }));
-    expect(screen.getByText("Empresa editada de prueba")).toBeInTheDocument();
+    expect(deactivateButton).toHaveTextContent(/^$/);
+    fireEvent.click(deactivateButton);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Eliminar Logística del Pacífico, S.A. de C.V." }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Eliminar de la vista" }));
+    const dialog = within(screen.getByRole("dialog", { name: "¿Dar de baja a este cliente?" }));
+    const confirm = dialog.getByRole("button", { name: "Confirmar baja lógica" });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(dialog.getByLabelText(/Motivo de la desactivación/), { target: { value: "contrato" } });
+    fireEvent.change(dialog.getByLabelText(/Notas/), { target: { value: "Fin de contrato" } });
+    fireEvent.click(dialog.getByRole("checkbox"));
+    fireEvent.click(confirm);
 
-    expect(screen.queryByText("Logística del Pacífico, S.A. de C.V.")).not.toBeInTheDocument();
-    expect(screen.getByText("Empresa editada de prueba")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const row = screen.getByText("Logística del Pacífico, S.A. de C.V.").closest("tr") as HTMLElement;
+    expect(within(row).getByText("Inactivo")).toBeInTheDocument();
+    expect(deactivateButton).toBeDisabled();
   });
 
-  it("adds a sample client locally", () => {
+  it("opens the registration page to add a client", () => {
     render(<AdminClientsCatalogPage />);
 
     fireEvent.click(screen.getByRole("button", { name: "Registrar cliente" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Razón social" }), {
-      target: { value: "Nuevo cliente de prueba" },
-    });
-    fireEvent.change(screen.getByRole("textbox", { name: "RFC" }), {
-      target: { value: "NCP060606FFF" },
-    });
-    fireEvent.change(screen.getByRole("textbox", { name: "Contacto" }), {
-      target: { value: "Contacto de prueba" },
-    });
-    fireEvent.change(screen.getByRole("textbox", { name: "Correo" }), {
-      target: { value: "contacto@example.test" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar en esta vista" }));
 
-    expect(screen.getByText("Nuevo cliente de prueba")).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("region", { name: "Indicadores de clientes" })).getByText("21"),
-    ).toBeInTheDocument();
+    expect(routerPush).toHaveBeenCalledWith("/admin/clients/create");
   });
 });

@@ -122,6 +122,9 @@ describe("guardia mínima de sesión (Fase 6.32, D7)", () => {
 });
 
 describe("login con contraseña temporal (Fase 6.32)", () => {
+  // La pestaña del formulario también se llama "Iniciar sesión".
+  const submitButton = () => screen.getAllByRole("button", { name: /Iniciar sesión/ }).find((button) => button.getAttribute("type") === "submit")!;
+
   it("lleva directo a cambiar la contraseña", async () => {
     mockApi({ "POST /api/login": () => json({ token: "token-login", user: { ...baseUser, must_change_password: true } }) });
     const user = userEvent.setup();
@@ -129,7 +132,7 @@ describe("login con contraseña temporal (Fase 6.32)", () => {
     render(withAuth(<LoginPage />));
     await user.type(screen.getByLabelText("Correo electrónico"), "vende@example.com");
     await user.type(screen.getByLabelText("Contraseña"), "Temporal-2026");
-    await user.click(screen.getByRole("button", { name: /Iniciar sesión/ }));
+    await user.click(submitButton());
 
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/cambiar-contrasena"));
   });
@@ -141,7 +144,7 @@ describe("login con contraseña temporal (Fase 6.32)", () => {
     render(withAuth(<LoginPage />));
     await user.type(screen.getByLabelText("Correo electrónico"), "vende@example.com");
     await user.type(screen.getByLabelText("Contraseña"), "Normal-2026");
-    await user.click(screen.getByRole("button", { name: /Iniciar sesión/ }));
+    await user.click(submitButton());
 
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/pages/dashboard"));
   });

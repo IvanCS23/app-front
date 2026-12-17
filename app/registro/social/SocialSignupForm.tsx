@@ -77,7 +77,7 @@ export default function SocialSignupForm() {
   return (
     <AuthCard
       title="Crea tu cuenta"
-      description={finished ? undefined : "Tu proveedor ya confirmó tu correo. Completa tus datos para empezar con 3 facturas de prueba."}
+      description={finished ? undefined : "Tu proveedor ya confirmó tu correo. Completa tus datos para crear tu cuenta."}
       footer={
         <Link href="/login" className="font-semibold text-[#2563EB] hover:text-[#1D4ED8]">
           Volver a iniciar sesión

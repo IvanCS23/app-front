@@ -8,6 +8,7 @@ import { invoiceCollectionFixture, invoiceFixture } from "@/src/test-fixtures/in
 import * as invoiceApi from "@/src/services/invoice.services";
 import ConsultaFacturas from "./page";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ back: vi.fn() }) }));
 vi.mock("@/app/components/layout/AppLayout", () => ({ default: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
 vi.mock("@/src/services/invoice.services", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/src/services/invoice.services")>();
