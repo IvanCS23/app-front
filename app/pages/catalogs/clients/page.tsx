@@ -2,10 +2,12 @@
 
 "use client";
 import React, { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import {
   SquarePen, Trash, Eye, Plus, X, ChevronDown, ChevronUp, Info, Loader2, AlertTriangle
 } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
+import BackLink from "@/app/components/ui/BackLink";
 import { COMING_SOON_ACTION_CLASS, ComingSoonBadge, comingSoonActionProps } from "@/app/components/ui/ComingSoon";
 import Toast, { type ToastData } from "@/app/components/ui/Toast";
 import { 
@@ -132,6 +134,7 @@ const countries = [
 ];
 
 export default function CatalogoClientes() {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [isClientModalOpen, setIsClientModalOpen] = useState(false);
   const [showOptionalFields, setShowOptionalFields] = useState(false);
@@ -452,7 +455,7 @@ export default function CatalogoClientes() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] p-3 rounded-lg">
+      <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] rounded-lg">
         {/* Barra de carga */}
         {isLoading && (
           <div className="fixed top-0 left-0 right-0 z-50">
@@ -469,18 +472,19 @@ export default function CatalogoClientes() {
               Gestiona la base de datos de tus socios comerciales y consulta sus datos fiscales.
             </p>
           </div>
-          <div className="flex shrink-0 gap-3">
+          <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-3 md:flex md:w-auto md:flex-wrap md:shrink-0 md:gap-3">
+            <BackLink label="Volver" onClick={() => router.back()} />
             {/* Fase 6.26.1: la importación masiva todavía no existe (no hay endpoint). */}
             <button
               {...comingSoonActionProps}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 font-semibold text-white sm:flex-none ${COMING_SOON_ACTION_CLASS}`}
+              className={`flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-3 py-1 font-semibold text-white md:w-auto ${COMING_SOON_ACTION_CLASS}`}
             >
               Carga masiva
               <ComingSoonBadge />
             </button>
             <button
               onClick={() => openClientModal()}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-500 px-4 py-2 font-semibold text-white shadow-lg shadow-blue-500/30 transition-colors hover:bg-blue-400 sm:w-40 sm:flex-none"
+              className="app-button-primary w-full justify-center md:w-auto"
               disabled={isLoading}
             >
               <Plus className="h-4 w-4" />
@@ -986,7 +990,7 @@ export default function CatalogoClientes() {
             <div className="sticky bottom-0 flex justify-end gap-4 border-t border-[#E2E8F0] bg-[#F8FAFC] px-6 py-4">
               <button
                 onClick={closeClientModal}
-                className="rounded-xl bg-red-500 px-6 py-2 font-medium text-white shadow-[0_10px_30px_rgba(255,0,0,0.25)] transition-colors duration-200 hover:bg-red-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="rounded-xl border border-red-100 bg-red-500 px-6 py-2 font-semibold text-white shadow-sm transition hover:bg-red-700 hover:shadow-md"
                 disabled={isSaving}
               >
                 Cancelar
@@ -994,7 +998,7 @@ export default function CatalogoClientes() {
               <button
                 onClick={handleSaveClient}
                 disabled={isSaving}
-                className="rounded-xl bg-blue-500 px-6 py-2 font-medium text-white shadow-[0_10px_30px_rgba(37,99,235,0.25)] transition-colors duration-200 hover:bg-blue-400 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                className="rounded-xl bg-blue-600 px-6 py-2 font-semibold text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isSaving ? (
                   <>
@@ -1054,7 +1058,7 @@ export default function CatalogoClientes() {
               <button
                 onClick={confirmDelete}
                 disabled={isLoading}
-                className="rounded-xl bg-red-500 px-6 py-2 font-medium text-white shadow-[0_10px_30px_rgba(255,0,0,0.25)] transition-colors duration-200 hover:bg-red-400 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                className="rounded-xl border border-red-100 bg-red-500 px-6 py-2 font-semibold text-white shadow-sm transition hover:bg-red-700 hover:shadow-md"
               >
                 {isLoading ? (
                   <>

@@ -158,24 +158,24 @@ export default function AdminSidebar({
       <aside
         aria-label="Navegación de administrador"
         style={{ width: "var(--admin-sidebar-width, 18rem)" }}
-        className={`fixed left-0 top-0 z-50 flex h-screen flex-col border-r border-gray-200 bg-white shadow-sm transition-all duration-300 ${
+        className={`fixed left-0 top-0 z-50 flex h-screen flex-col border-r border-white/10 bg-[#123B5D] shadow-sm transition-all duration-300 ${
           isOpenMobile ? "translate-x-0" : "-translate-x-full"
         } xl:translate-x-0`}
       >
         <div
-          className={`flex h-[73px] shrink-0 items-center border-b border-gray-100 ${
+          className={`flex h-[73px] shrink-0 items-center border-b border-white/10 ${
             isCollapsed ? "justify-center px-4" : "gap-3 px-5"
           }`}
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-700 text-xs font-bold text-white">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#20A67A] text-xs font-bold text-white">
             AD
           </div>
           {!isCollapsed && (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-gray-800">
+              <p className="truncate text-sm font-semibold text-white">
                 Administración
               </p>
-              <p className="mt-0.5 truncate text-xs text-gray-400">
+              <p className="mt-0.5 truncate text-xs text-white/65">
                 Panel de plataforma
               </p>
             </div>
@@ -185,7 +185,7 @@ export default function AdminSidebar({
               type="button"
               onClick={onCloseMobile}
               aria-label="Cerrar menú"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 xl:hidden"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/65 transition-colors hover:bg-white/10 hover:text-white xl:hidden"
             >
               <X className="h-4 w-4" />
             </button>
@@ -196,12 +196,12 @@ export default function AdminSidebar({
           {menuGroups.map((group) => (
             <section key={group.label} className="mb-6">
               {!isCollapsed && (
-                <h2 className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                <h2 className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-white/65">
                   {group.label}
                 </h2>
               )}
               {isCollapsed && group.label !== "GENERAL" && (
-                <div className="mx-2 mb-3 h-px bg-gray-100" />
+                <div className="mx-2 mb-3 h-px bg-white/15" />
               )}
 
               <div className="space-y-0.5">
@@ -214,12 +214,12 @@ export default function AdminSidebar({
                   const active = item.href ? isActive(item.href) : activeChild;
                   const expanded = expandedItem === item.label;
 
-                  const itemClassName = `flex w-full items-center rounded-lg py-2.5 text-left transition-colors ${
+                  const itemClassName = `flex w-full items-center rounded-lg py-2.5 text-left transition-all ${
                     isCollapsed ? "justify-center px-3" : "gap-3 px-4"
                   } ${
                     active
-                      ? "bg-blue-700 text-white"
-                      : "text-gray-600 hover:bg-blue-500 hover:text-white"
+                      ? "bg-[linear-gradient(110deg,rgba(32,166,122,0.58)_0%,rgba(32,166,122,0.34)_55%,rgba(18,59,93,0.18)_100%)] text-white"
+                      : "text-white/80 hover:bg-[linear-gradient(110deg,rgba(32,166,122,0.28)_0%,rgba(32,166,122,0.16)_55%,rgba(18,59,93,0.06)_100%)] hover:text-white"
                   }`;
 
                   return (
@@ -265,7 +265,7 @@ export default function AdminSidebar({
                       )}
 
                       {!isCollapsed && hasChildren && expanded && (
-                        <div className="mb-1 ml-6 mt-1 space-y-0.5 border-l border-gray-200 pl-3">
+                        <div className="mb-1 ml-6 mt-1 space-y-0.5 border-l border-white/20 pl-3">
                           {item.children?.map((child) => (
                             <Link
                               key={child.href}
@@ -274,8 +274,8 @@ export default function AdminSidebar({
                               aria-current={isActive(child.href) ? "page" : undefined}
                               className={`block rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                                 isActive(child.href)
-                                  ? "bg-blue-50 text-blue-700"
-                                  : "text-gray-600 hover:bg-blue-50 hover:text-blue-700"
+                                  ? "bg-[linear-gradient(110deg,rgba(32,166,122,0.58)_0%,rgba(32,166,122,0.34)_55%,rgba(18,59,93,0.18)_100%)] text-white"
+                                  : "text-white/75 hover:bg-[linear-gradient(110deg,rgba(32,166,122,0.28)_0%,rgba(32,166,122,0.16)_55%,rgba(18,59,93,0.06)_100%)] hover:text-white"
                               }`}
                             >
                               {child.label}
@@ -291,12 +291,12 @@ export default function AdminSidebar({
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-gray-100 p-4">
+        <div className="shrink-0 border-t border-white/10 p-4">
           <button
             type="button"
             onClick={onToggleCollapse}
             title={isCollapsed ? "Expandir menú" : undefined}
-            className={`flex h-9 w-full items-center gap-3 rounded-lg text-gray-500 transition-colors hover:bg-blue-500 hover:text-white ${
+            className={`flex h-9 w-full items-center gap-3 rounded-lg text-white/75 transition-all hover:bg-[linear-gradient(110deg,rgba(32,166,122,0.28)_0%,rgba(32,166,122,0.16)_55%,rgba(18,59,93,0.06)_100%)] hover:text-white ${
               isCollapsed ? "justify-center" : "px-4"
             }`}
           >

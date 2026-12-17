@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, CalendarDays, CheckCircle2, FileText, Loader2, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { CalendarDays, CheckCircle2, FileText, Loader2, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
 import FiscalActionModal from "@/app/components/invoices/FiscalActionModal";
 import InvoiceFiscalPanel from "@/app/components/invoices/InvoiceFiscalPanel";
+import BackLink from "@/app/components/ui/BackLink";
 import ExactAmount from "@/app/components/ui/ExactAmount";
 import Toast, { type ToastData } from "@/app/components/ui/Toast";
 import { lineExactDetails, ROUNDING_NOTE, toCents, visibleLinesDifferFromTotal } from "@/src/lib/amounts";
@@ -160,9 +161,21 @@ export default function InvoiceDetailPage() {
 
   return (
     <AppLayout>
-      <main className="mx-auto max-w-7xl space-y-6 py-2">
+      <main className="mx-auto max-w-7xl space-y-4">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div><Link href="/pages/invoices/consult" className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700"><ArrowLeft className="h-4 w-4" />Volver a facturas</Link><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#64748B]">Detalle de factura</p><h1 className="mt-1 text-2xl font-extrabold text-[#0F172A] sm:text-3xl">{invoice.folio}</h1><div className="mt-3 flex items-center gap-2"><span className="text-sm font-semibold text-[#475569]">Estado ERP:</span><span className={getInvoiceStatusClass(invoice.status)}>{getInvoiceStatusText(invoice.status)}</span></div></div>
+          <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <h1 className="text-2xl font-extrabold text-[#0F172A] sm:text-3xl">Detalles de factura:</h1>
+          <span className="text-2xl font-extrabold text-blue-600 sm:text-3xl">{invoice.folio}</span>
+          </div>
+          <BackLink label="Volver" onClick={() => router.back()} />
+          </div>
+          <div className="mt-3 flex items-center gap-2">
+          <span className="text-sm font-semibold text-[#475569]">Estado ERP:</span>
+          <span className={getInvoiceStatusClass(invoice.status)}>{getInvoiceStatusText(invoice.status)}</span>
+          </div>
+          </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
             {isInvoiceEditable(invoice.status) && <button type="button" onClick={openEdit} disabled={activeAction !== null} className="app-button-secondary"><Pencil className="h-4 w-4" />Editar notas</button>}
             {canMarkInvoiceReady(invoice.status) && <button type="button" onClick={() => setReadyOpen(true)} disabled={activeAction !== null} className="app-button-primary"><CheckCircle2 className="h-4 w-4" />Marcar factura como lista</button>}

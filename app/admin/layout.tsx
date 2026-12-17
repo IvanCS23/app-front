@@ -12,6 +12,7 @@ import AdminSidebar from "@/app/components/layout/AdminSidebar";
 import { OpenAdminSidebarContext } from "@/app/admin/AdminSidebarContext";
 import Navbar from "@/app/components/layout/Navbar";
 import { useAuth } from "@/src/hooks/useAuth";
+import { ADMIN_LOGIN_PATH, isWrongPortal } from "@/src/services/sessionGuard";
 
 const subscribeToHydration = () => () => {};
 const getClientSnapshot = () => true;
@@ -20,7 +21,7 @@ const getServerSnapshot = () => false;
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const { user, loading, closeSession } = useAuth();
   const isHydrated = useSyncExternalStore(
     subscribeToHydration,
     getClientSnapshot,
@@ -34,12 +35,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isHydrated || isPublicAdminRoute || loading) return;
 
-    if (!user || user.role !== "admin") {
-      router.replace("/admin/login");
+    if (isWrongPortal("admin", user)) closeSession();
+
+    if (!user || isWrongPortal("admin", user)) {
+      router.replace(ADMIN_LOGIN_PATH);
     } else if (user.must_change_password) {
       router.replace("/cambiar-contrasena");
     }
-  }, [isHydrated, isPublicAdminRoute, loading, router, user]);
+  }, [closeSession, isHydrated, isPublicAdminRoute, loading, router, user]);
 
   if (!isHydrated) {
     return (
@@ -64,7 +67,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!user || user.role !== "admin" || user.must_change_password) {
+  if (!user || isWrongPortal("admin", user) || user.must_change_password) {
     return null;
   }
 

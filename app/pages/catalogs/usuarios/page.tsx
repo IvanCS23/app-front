@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Plus, Search } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
+import BackLink from "@/app/components/ui/BackLink";
 import Toast, { type ToastData } from "@/app/components/ui/Toast";
 import CreateUserModal from "@/app/components/users/CreateUserModal";
 import EditUserModal from "@/app/components/users/EditUserModal";
@@ -14,11 +16,12 @@ import { useUsers } from "@/src/hooks/useUsers";
 import { ROLE_LABELS, STATUS_LABELS, type User } from "@/src/types/user";
 
 const selectStyle =
-  "w-44 h-11 rounded-lg border-[1.5px] border-slate-300 bg-white px-4 text-sm text-slate-900 outline-none transition-colors [color-scheme:light] hover:border-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 cursor-pointer";
+  "box box-input";
 const inputStyle =
-  "w-full h-11 rounded-lg border-[1.5px] border-slate-300 bg-white px-4 text-sm text-slate-900 outline-none transition-colors [color-scheme:light] placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10";
+  "box box-input";
 
 export default function UsuariosPage() {
+  const router = useRouter();
   const {
     users,
     meta,
@@ -53,10 +56,13 @@ export default function UsuariosPage() {
 
   return (
     <AppLayout>
-      <div className="app-page p-3 rounded-lg">
-        <div className="mb-6">
-          <h1 className="text-3xl font-extrabold text-[#0F172A]">Usuarios</h1>
-          <p className="text-[#64748B]">Administra los usuarios de la empresa.</p>
+      <div className="app-page rounded-lg">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h1 className="text-3xl font-extrabold text-[#0F172A]">Usuarios</h1>
+            <p className="text-[#64748B]">Administra los usuarios de la empresa.</p>
+          </div>
+          <BackLink label="Volver" onClick={() => router.back()} />
         </div>
 
         <div className="app-card p-5">
@@ -79,21 +85,21 @@ export default function UsuariosPage() {
               <span />
             )}
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="relative sm:w-64">
+            <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-3">
+              <div className="relative w-full">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar usuario..."
-                  className={`${inputStyle} pl-9`}
+                  placeholder="Buscar usuario"
+                  className="box box-input-icon w-full text-black"
                 />
               </div>
 
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-                className={selectStyle}
+                className={`${selectStyle} w-full`}
               >
                 <option value="">Estado: Todos</option>
                 {Object.entries(STATUS_LABELS).map(([value, label]) => (
@@ -106,7 +112,7 @@ export default function UsuariosPage() {
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value as typeof roleFilter)}
-                className={selectStyle}
+                className={`${selectStyle} w-full`}
               >
                 <option value="">Rol: Todos</option>
                 {Object.entries(ROLE_LABELS).map(([value, label]) => (

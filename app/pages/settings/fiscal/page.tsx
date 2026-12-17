@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Building2, Loader2, Pencil, ShieldCheck, X } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
+import BackLink from "@/app/components/ui/BackLink";
 import CompanyLogoCard from "@/app/components/settings/CompanyLogoCard";
 import Toast, { type ToastData } from "@/app/components/ui/Toast";
 import { CompanyApiError, getCompanyFiscal, updateCompanyFiscal } from "@/src/services/company.services";
@@ -190,11 +191,14 @@ export default function CompanyFiscalPage() {
   return (
     <AppLayout>
       <div className="min-h-screen rounded-lg bg-[#F8FAFC] p-1 text-[#0F172A]">
-        <div className="mb-6">
-          <h1 className="text-2xl font-extrabold sm:text-3xl mb-2">Datos fiscales</h1>
-          <p className="text-[#64748B]">
-            Razón social, RFC, régimen y domicilio fiscal con los que la empresa emite sus facturas.
-          </p>
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-extrabold sm:text-3xl mb-2">Datos fiscales</h1>
+            <p className="text-[#64748B]">
+              Razón social, RFC, régimen y domicilio fiscal con los que la empresa emite sus facturas.
+            </p>
+          </div>
+          <BackLink label="Volver" onClick={() => router.back()} />
         </div>
 
         {loadError && (

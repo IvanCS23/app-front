@@ -14,6 +14,7 @@ vi.mock("@/src/services/product.services", async (importOriginal) => ({
   getProducts: vi.fn(),
   createProduct: vi.fn(),
   updateProduct: vi.fn(),
+  deleteProduct: vi.fn(),
 }));
 vi.mock("@/src/services/sale.services", () => ({ getTaxRates: vi.fn() }));
 vi.mock("@/src/services/sat.services", () => ({ getSatCatalogs: vi.fn(), searchProductKeys: vi.fn(), searchUnitKeys: vi.fn() }));
@@ -143,8 +144,30 @@ const withPendingTaxes = {
 describe("Productos sin funciones simuladas", () => {
   beforeEach(() => {
     vi.mocked(productServices.getProducts).mockResolvedValue([savedInvalid]);
+    vi.mocked(productServices.deleteProduct).mockResolvedValue(undefined);
     vi.mocked(saleServices.getTaxRates).mockResolvedValue(taxRates as never);
     vi.mocked(satServices.getSatCatalogs).mockResolvedValue(satCatalogsFixture());
+  });
+
+  it("solicita confirmación antes de eliminar un producto", async () => {
+    render(<ProductsPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Eliminar Producto viejo" }));
+    expect(await screen.findByRole("dialog", { name: "Confirmar eliminación" })).toHaveTextContent(
+      "¿Estás seguro de eliminar “Producto viejo”?",
+    );
+    expect(productServices.deleteProduct).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(productServices.deleteProduct).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar Producto viejo" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Eliminar producto" }));
+
+    await waitFor(() => expect(productServices.deleteProduct).toHaveBeenCalledWith(9));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(await screen.findByText("Producto eliminado correctamente")).toBeInTheDocument();
   });
 
   it("Carga masiva se muestra deshabilitada como Próximamente y no abre la maqueta", async () => {

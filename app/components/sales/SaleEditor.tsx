@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileCheck2, Loader2, Plus, Save } from "lucide-react";
+import { FileCheck2, Loader2, Save, Plus } from "lucide-react";
+import BackLink from "@/app/components/ui/BackLink";
 import AppLayout from "@/app/components/layout/AppLayout";
 import Toast, { type ToastData } from "@/app/components/ui/Toast";
 import SaleItems from "@/app/components/sales/SaleItems";
@@ -93,7 +94,7 @@ export default function SaleEditor({ saleId }: { saleId?: number }) {
       const result = await getSaleBillingReadiness(id);
       setReadiness({ errors: result.errors, warnings: result.warnings });
     } catch (error) {
-      setToast({ type: "error", message: errorMessage(error, "No fue posible revisar la venta.") });
+      setToast({ type: "error", message: errorMessage(error, "No fue posible revisar la factura.") });
     } finally {
       setReadinessLoading(false);
     }
@@ -124,7 +125,7 @@ export default function SaleEditor({ saleId }: { saleId?: number }) {
         if (loaded) void refreshReadiness(loaded.id);
       })
       .catch((error: unknown) => {
-        if (!controller.signal.aborted) setLoadError(errorMessage(error, "No fue posible cargar la venta."));
+        if (!controller.signal.aborted) setLoadError(errorMessage(error, "No fue posible cargar la factura."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -153,13 +154,13 @@ export default function SaleEditor({ saleId }: { saleId?: number }) {
       if (sale) {
         await updateSale(sale.id, headerPayload());
         await refreshSale(sale.id);
-        setToast({ type: "success", message: "Datos de la venta guardados." });
+        setToast({ type: "success", message: "Datos de la factura guardados." });
       } else {
         const created = await createSale(headerPayload());
         router.replace(`/pages/sales/${created.id}`);
       }
     } catch (error) {
-      setToast({ type: "error", message: errorMessage(error, "No fue posible guardar la venta.") });
+      setToast({ type: "error", message: errorMessage(error, "No fue posible guardar la factura.") });
     } finally {
       setBusy(null);
     }
@@ -232,36 +233,52 @@ export default function SaleEditor({ saleId }: { saleId?: number }) {
       if (error instanceof SaleApiError && error.code === "SALE_NOT_BILLABLE") {
         setReadiness({ errors: error.issues, warnings: readiness.warnings });
       }
-      setToast({ type: "error", message: errorMessage(error, "No fue posible facturar la venta.") });
+      setToast({ type: "error", message: errorMessage(error, "No fue posible facturar.") });
       setBusy(null);
     }
   };
 
   if (loading) {
-    return <AppLayout><div className="flex min-h-[55vh] items-center justify-center" role="status" aria-label="Cargando venta"><Loader2 className="h-8 w-8 animate-spin text-blue-600" /></div></AppLayout>;
+    return <AppLayout><div className="flex min-h-[55vh] items-center justify-center" role="status" aria-label="Cargando factura"><Loader2 className="h-8 w-8 animate-spin text-blue-600" /></div></AppLayout>;
   }
 
   if (loadError) {
-    return <AppLayout><div className="mx-auto max-w-xl py-16 text-center"><h1 className="text-xl font-bold text-[#0F172A]" role="alert">{loadError}</h1><Link href="/pages/sales" className="app-button-secondary mt-6">Volver a ventas</Link></div></AppLayout>;
+    return <AppLayout><div className="mx-auto max-w-xl py-16 text-center"><h1 className="text-xl font-bold text-[#0F172A]" role="alert">{loadError}</h1><Link href="/pages/sales" className="app-button-secondary mt-6">Volver a facturas</Link></div></AppLayout>;
   }
 
   return (
     <AppLayout>
-      <main className="mx-auto max-w-5xl space-y-6 pb-24 pt-2 sm:pb-2">
-        <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <Link href="/pages/sales" className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700"><ArrowLeft className="h-4 w-4" />Volver a ventas</Link>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#64748B]">{sale ? "Venta" : "Nueva venta"}</p>
-            <h1 className="mt-1 text-2xl font-extrabold text-[#0F172A] sm:text-3xl">{sale ? sale.folio : "Nueva venta"}</h1>
-            {sale && <span className={`mt-3 ${getSaleStatusClass(sale.status)}`}>{getSaleStatusText(sale.status)}</span>}
+      <main className="mx-auto max-w-5xl space-y-4 pb-24 sm:pb-2">
+        <header className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="text-2xl font-extrabold text-[#0F172A] sm:text-3xl">
+                {sale ? sale.folio : "Nueva factura"}
+              </h1>
+
+              <BackLink href="/pages/sales" label="Volver" />
+            </div>
+
+            {sale && (
+              <span className={`mt-3 ${getSaleStatusClass(sale.status)}`}>
+                {getSaleStatusText(sale.status)}
+              </span>
+            )}
           </div>
+
           {sale?.invoice && (
-            <Link href={`/pages/invoices/${sale.invoice.id}`} className="app-button-primary self-start"><FileCheck2 className="h-4 w-4" />Ver factura {sale.invoice.folio}</Link>
+            <Link
+              href={`/pages/invoices/${sale.invoice.id}`}
+              className="app-button-primary self-start"
+            >
+              <FileCheck2 className="h-4 w-4" />
+              Ver factura {sale.invoice.folio}
+            </Link>
           )}
         </header>
 
         <form onSubmit={saveHeader} className="app-card space-y-5 p-5 sm:p-6" aria-labelledby="sale-data-title">
-          <h2 id="sale-data-title" className="font-bold text-[#0F172A]">Datos de la venta</h2>
+          <h2 id="sale-data-title" className="font-bold text-[#0F172A]">Datos de la factura</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div id="sale-client" className="sm:col-span-2">
               <label htmlFor="sale-client-select" className="mb-2 block text-sm font-semibold text-[#0F172A]">Cliente</label>
@@ -288,13 +305,13 @@ export default function SaleEditor({ saleId }: { saleId?: number }) {
             {paymentError && <p className="text-sm font-medium text-red-600 sm:col-span-2" role="alert">{paymentError}</p>}
             <div className="sm:col-span-2">
               <label htmlFor="sale-notes" className="mb-2 block text-sm font-semibold text-[#0F172A]">Notas</label>
-              <textarea id="sale-notes" value={header.notes} onChange={(event) => setHeader({ ...header, notes: event.target.value })} disabled={!editable} maxLength={1000} rows={3} className="app-input min-h-20 resize-y" />
+              <textarea id="sale-notes" value={header.notes} onChange={(event) => setHeader({ ...header, notes: event.target.value })} disabled={!editable} maxLength={1000} rows={3} className="box box-input min-h-20 resize-y" />
             </div>
           </div>
           {editable && (
             <button type="submit" disabled={busy !== null || !header.clientId || Boolean(paymentError)} className="app-button-primary w-full sm:w-auto disabled:opacity-50">
               {busy === "header" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              {sale ? "Guardar datos" : "Crear venta"}
+              {sale ? "Guardar datos" : "Crear factura"}
             </button>
           )}
         </form>
@@ -317,11 +334,11 @@ export default function SaleEditor({ saleId }: { saleId?: number }) {
                 </div>
                 <div>
                   <label htmlFor="line-quantity" className="mb-1 block text-xs font-semibold text-[#475569]">Cantidad</label>
-                  <input id="line-quantity" type="number" min="0.001" step="any" inputMode="decimal" value={line.quantity} onChange={(event) => setLine({ ...line, quantity: event.target.value })} className="app-input" />
+                  <input id="line-quantity" type="number" min="0.001" step="any" inputMode="decimal" value={line.quantity} onChange={(event) => setLine({ ...line, quantity: event.target.value })} className="box box-input" />
                 </div>
                 <div>
                   <label htmlFor="line-price" className="mb-1 block text-xs font-semibold text-[#475569]">Precio unitario</label>
-                  <input id="line-price" type="number" min="0" step="any" inputMode="decimal" value={line.unitPrice} onChange={(event) => setLine({ ...line, unitPrice: event.target.value })} placeholder={selectedProduct ? String(selectedProduct.precio_unitario) : ""} className="app-input" />
+                  <input id="line-price" type="number" min="0" step="any" inputMode="decimal" value={line.unitPrice} onChange={(event) => setLine({ ...line, unitPrice: event.target.value })} placeholder={selectedProduct ? String(selectedProduct.precio_unitario) : ""} className="box box-input" />
                 </div>
                 <div>
                   <label htmlFor="line-tax" className="mb-1 block text-xs font-semibold text-[#475569]">Impuesto</label>
@@ -330,7 +347,7 @@ export default function SaleEditor({ saleId }: { saleId?: number }) {
                     {taxRates.map((taxRate) => <option key={taxRate.id} value={taxRate.id}>{taxRate.name}</option>)}
                   </select>
                 </div>
-                <button type="submit" disabled={busy !== null || !line.productId || !(Number(line.quantity) > 0)} className="app-button-secondary disabled:opacity-50">
+                <button type="submit" disabled={busy !== null || !line.productId || !(Number(line.quantity) > 0)} className="app-button-primary disabled:opacity-50">
                   {busy === "line" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}Agregar
                 </button>
               </form>
@@ -368,7 +385,7 @@ export default function SaleEditor({ saleId }: { saleId?: number }) {
         )}
 
         {sale && sale.status === "cancelled" && (
-          <p className="app-card p-5 text-sm text-[#64748B]">La venta está cancelada y no puede facturarse.</p>
+          <p className="app-card p-5 text-sm text-[#64748B]">La factura está cancelada y no puede facturarse.</p>
         )}
 
         {sale && !sale.invoice && sale.status !== "cancelled" && (
