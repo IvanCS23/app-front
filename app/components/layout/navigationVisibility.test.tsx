@@ -1,11 +1,14 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import AdminSidebar from "./AdminSidebar";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 import DashboardFacturaPro from "@/app/pages/dashboard/page";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/pages/dashboard" }));
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/pages/dashboard" }));
 vi.mock("@/app/components/layout/AppLayout", () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock("@/src/hooks/useAuth", () => ({ useAuth: () => ({ user: null, loading: false, logout: vi.fn() }) }));
 
@@ -53,27 +56,27 @@ describe.each([
     expect(within(addenda as HTMLElement).getByText("Próximamente")).toBeInTheDocument();
   });
 
-  it("Sidebar: conserva la navegación habitual y muestra la sección administrativa sin enlaces rotos", async () => {
+  it("el menú del cliente no muestra Administración; el de /admin sí", () => {
     vi.stubEnv("NEXT_PUBLIC_SHOW_DEMO_SCREENS", value);
-    renderSidebar("");
+    const client = renderSidebar("");
 
     expect(screen.getByRole("link", { name: /Clientes/ })).toHaveAttribute("href", "/pages/catalogs/clients");
+    expect(screen.queryByText(/Administración/i)).not.toBeInTheDocument();
+    client.container.querySelectorAll("a").forEach((link) => expect(link.getAttribute("href")).not.toMatch(/^\/admin/));
+    client.unmount();
 
-    const adminMenu = screen.getByRole("button", { name: /Administración/ });
-    expect(adminMenu).toBeInTheDocument();
-    await import("@testing-library/user-event").then(({ default: userEvent }) => userEvent.click(adminMenu));
+    render(<AdminSidebar isOpenMobile />);
 
-    expect(screen.getByText("Clientes de la plataforma").closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
-    expect(screen.queryByRole("link", { name: /Clientes de la plataforma/ })).not.toBeInTheDocument();
-    expect(screen.getByText("No aceptadas por clientes")).toBeInTheDocument();
-    expect(screen.getByText("Consumo de planes")).toBeInTheDocument();
-    expect(screen.getByText("Historial de clientes")).toBeInTheDocument();
+    const adminMenu = within(screen.getByRole("complementary", { name: "Navegación de administrador" }));
+    expect(adminMenu.getByRole("heading", { name: /Administración/i })).toBeInTheDocument();
+    expect(adminMenu.getByRole("button", { name: /Configuración administrativa/ })).toBeInTheDocument();
+    expect(adminMenu.getByRole("link", { name: /^Clientes/ })).toHaveAttribute("href", "/admin/clients/catalog");
   });
 
-  it("Navbar y Sidebar: 'Nueva venta' lleva al flujo real de ventas (Fase 6.25)", () => {
+  it("Navbar ('Nueva Factura') y Sidebar ('Nueva venta'): llevan al flujo real de ventas (Fase 6.25)", () => {
     vi.stubEnv("NEXT_PUBLIC_SHOW_DEMO_SCREENS", value);
     render(<Navbar onOpenSidebar={vi.fn()} isCollapsed={false} />);
-    expect(screen.getByRole("link", { name: /Nueva venta/ })).toHaveAttribute("href", "/pages/sales/new");
+    expect(screen.getByRole("link", { name: /Nueva Factura/ })).toHaveAttribute("href", "/pages/sales/new");
 
     renderSidebar("");
     expect(screen.getAllByRole("link", { name: /Nueva venta/ }).map((link) => link.getAttribute("href"))).toContain("/pages/sales/new");
@@ -104,19 +107,25 @@ describe.each([
     expect(onSearchChange).toHaveBeenCalledWith("folio");
   });
 
-  it("Dashboard: 'Nueva venta' siempre disponible; lo inexistente deshabilitado", () => {
+  it("Dashboard: cada acceso del Centro de Operaciones lleva a su pantalla real", () => {
     vi.stubEnv("NEXT_PUBLIC_SHOW_DEMO_SCREENS", value);
     render(<DashboardFacturaPro />);
 
-    expect(screen.getByRole("button", { name: /Añadir Clientes/ })).toBeEnabled();
-    expect(screen.getByRole("button", { name: /Nueva Cotización/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Importar Datos/ })).toBeDisabled();
-
-    // Fase 6.25: la maqueta de factura se eliminó; ambos accesos son reales.
-    const newSale = screen.getAllByRole("button", { name: /Nueva venta/ });
-    expect(newSale).toHaveLength(2);
-    newSale.forEach((button) => expect(button).toBeEnabled());
+    const cards = [
+      ["Tips", "/pages/tips"],
+      ["Recursos", "/pages/resources"],
+      ["Facturas", "/pages/sales"],
+      ["Registrar negocio", "/pages/settings/fiscal"],
+      ["Productos", "/pages/catalogs/products"],
+      ["Suscripciones", "/pages/subscriptions"],
+    ];
+    expect(screen.getAllByRole("button")).toHaveLength(cards.length);
+    for (const [title, href] of cards) {
+      const card = screen.getByRole("heading", { name: title }).closest("button") as HTMLButtonElement;
+      expect(card).toBeEnabled();
+      fireEvent.click(card);
+      expect(push).toHaveBeenLastCalledWith(href);
+    }
     expect(screen.queryByText("Demo")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Nueva Factura/ })).not.toBeInTheDocument();
   });
 });

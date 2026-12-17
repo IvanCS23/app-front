@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SubscriptionCheckoutPage from "./page";
@@ -9,16 +9,26 @@ vi.mock("@/app/components/layout/AppLayout", () => ({
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
 }));
+const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: routerPush }),
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
+/** El pago simulado tarda 1.2 s y luego navega una sola vez. */
+async function expectConfirmation() {
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  await waitFor(() => expect(routerPush).toHaveBeenCalledWith("/pages/subscriptions/success?plan=empresario"), { timeout: 3000 });
+  expect(routerPush).toHaveBeenCalledTimes(1);
+}
+
 describe("checkout de suscripciones", () => {
   beforeEach(() => {
+    routerPush.mockReset();
     window.history.replaceState({}, "", "/pages/subscriptions/checkout?plan=empresario");
   });
 
-  it("avisa si faltan datos y permite continuar con datos de prueba sin cobrar", async () => {
+  it("avisa si faltan datos y, con datos de prueba, lleva a la confirmación sin cobrar", async () => {
     render(<SubscriptionCheckoutPage />);
 
     expect(await screen.findByRole("heading", { name: "Paquete Empresario" })).toBeInTheDocument();
@@ -35,8 +45,9 @@ describe("checkout de suscripciones", () => {
     fireEvent.change(screen.getByLabelText("Nombre del titular"), { target: { value: "Usuario de prueba" } });
     fireEvent.change(screen.getByLabelText("Fecha de expiración"), { target: { value: "12/30" } });
     fireEvent.change(screen.getByLabelText("CVV"), { target: { value: "123" } });
+    expect(screen.getByText("Modo de prueba: no se enviarán datos ni se realizará ningún cargo.")).toBeInTheDocument();
     fireEvent.click(payButton);
-    expect(screen.getByRole("alert")).toHaveTextContent("no se procesó el pago ni se realizó ningún cargo");
+    await expectConfirmation();
   });
 
   it("muestra campos de tarjeta, Visa/Mastercard y datos opcionales de factura", async () => {
@@ -48,7 +59,7 @@ describe("checkout de suscripciones", () => {
     expect(screen.getByLabelText("CVV")).toBeInTheDocument();
     expect(screen.getByText("VISA")).toBeInTheDocument();
     expect(screen.getByLabelText("Mastercard")).toBeInTheDocument();
-    expect(screen.getByText("Usa únicamente datos de prueba. Estos campos no envían ni guardan información.")).toBeInTheDocument();
+    expect(screen.getByText("Captura datos de prueba; no se procesarán cargos.")).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: /Transferencia|Efectivo|SPEI/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Requiero factura de esta compra" }));
@@ -66,7 +77,7 @@ describe("checkout de suscripciones", () => {
     fireEvent.change(screen.getByLabelText("RFC"), { target: { value: "XAXX010101000" } });
     fireEvent.change(screen.getByLabelText("Razón social"), { target: { value: "Empresa de prueba" } });
     fireEvent.click(screen.getByRole("button", { name: /Pagar en línea/ }));
-    expect(screen.getByRole("alert")).toHaveTextContent("no se procesó el pago ni se realizó ningún cargo");
+    await expectConfirmation();
 
     fireEvent.click(screen.getByRole("tab", { name: /Mercado Pago/ }));
     expect(screen.getByRole("tabpanel")).toHaveTextContent("Pago con Mercado Pago");

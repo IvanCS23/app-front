@@ -5,6 +5,7 @@ import SubscriptionsPage from "./page";
 
 const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: routerPush }) }));
+vi.mock("@/src/hooks/useAuth", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/app/components/layout/AppLayout", () => ({
   default: ({ children }: { children: ReactNode }) => <div data-testid="app-layout">{children}</div>,
 }));

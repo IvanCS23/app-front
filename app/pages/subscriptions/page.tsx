@@ -11,11 +11,14 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
+import TrialActivation from "@/app/components/registration/TrialActivation";
 import BackLink from "@/app/components/ui/BackLink";
 import { formatSubscriptionPrice, subscriptionPlans } from "@/src/data/subscriptionPlans";
+import { useTrial } from "@/src/hooks/useTrial";
 
 export default function SubscriptionsPage() {
   const router = useRouter();
+  const trial = useTrial();
   const [selectedPlan, setSelectedPlan] = useState<(typeof subscriptionPlans)[number] | null>(null);
 
   const choosePlan = (plan: (typeof subscriptionPlans)[number]) => {
@@ -55,6 +58,18 @@ export default function SubscriptionsPage() {
 
           {!selectedPlan ? (
             <>
+              {trial?.status === "available" && (
+                <section
+                  aria-label="Prueba gratis"
+                  className="mb-8 mt-6 flex flex-col gap-4 rounded-2xl border border-blue-200 bg-white p-6 text-slate-600 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">Prueba antes de comprar</h2>
+                    <p className="mt-1 text-sm">Emite {trial.total} facturas de prueba, sin costo y sin validez fiscal.</p>
+                  </div>
+                  <TrialActivation trial={trial} />
+                </section>
+              )}
               <section
                 aria-label="Comparativa de planes y paquetes"
                 className="grid items-stretch gap-6 md:grid-cols-3 md:gap-7"
