@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, FileText, FilterX, Loader2, Plus, RefreshCw, Search } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
+import BackLink from "@/app/components/ui/BackLink";
 import { formatInvoiceDate, formatInvoiceMoney, getInvoiceStatusText } from "@/src/lib/invoice";
 import { getSaleStatusClass, getSaleStatusText, saleStatusOptions } from "@/src/lib/sale";
 import { getSales } from "@/src/services/sale.services";
@@ -51,7 +52,7 @@ export default function SalesPage() {
       .catch((error: unknown) => {
         if (controller.signal.aborted || sequence !== requestSequence.current) return;
         setSales([]);
-        setLoadError(error instanceof Error ? error.message : "No fue posible cargar las ventas.");
+        setLoadError(error instanceof Error ? error.message : "No fue posible cargar las facturas.");
       })
       .finally(() => {
         if (sequence === requestSequence.current) setIsLoading(false);
@@ -79,25 +80,25 @@ export default function SalesPage() {
 
   return (
     <AppLayout>
-      <div className="mx-auto max-w-7xl space-y-6 py-2">
+      <div className="mx-auto max-w-7xl space-y-6">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#64748B]">Ventas</p>
-            <h1 className="mt-1 text-2xl font-extrabold text-[#0F172A] sm:text-3xl">Ventas</h1>
-            <p className="mt-1 text-sm text-[#64748B]">Captura ventas y factúralas cuando estén listas.</p>
+            <h1 className="text-2xl font-extrabold text-[#0F172A] sm:text-3xl">Facturas</h1>
+            <p className="mt-1 text-sm text-[#64748B]">Captura los datos y factúralos cuando estes listo.</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
+            <BackLink href="/pages/dashboard" label="Regresar" />             
             <button type="button" onClick={() => { setIsLoading(true); setRefreshKey((value) => value + 1); }} className="app-button-secondary"><RefreshCw className="h-4 w-4" />Actualizar</button>
-            <Link href="/pages/sales/new" className="app-button-primary"><Plus className="h-4 w-4" />Nueva venta</Link>
+            <Link href="/pages/sales/new" className="app-button-primary"><Plus className="h-4 w-4" />Nueva Factura</Link>
           </div>
         </header>
 
-        <form onSubmit={applyFilters} className="app-card grid grid-cols-1 gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_220px_auto] sm:items-end sm:p-6" aria-label="Filtros de ventas">
+        <form onSubmit={applyFilters} className="app-card grid grid-cols-1 gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_220px_auto] sm:items-end sm:p-6" aria-label="Filtros de facturas">
           <div>
             <label htmlFor="sales-search" className="mb-2 block text-xs font-bold uppercase tracking-wide text-[#475569]">Buscar</label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
-              <input id="sales-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Folio, cliente o RFC" className="app-input pl-9" />
+              <input id="sales-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Folio, cliente o RFC" className="box box-input-icon pl-9" />
             </div>
           </div>
           <div>
@@ -115,23 +116,23 @@ export default function SalesPage() {
         <section className="app-card overflow-hidden" aria-labelledby="sales-list-title" aria-busy={isLoading}>
           <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 py-4 sm:px-6">
             <h2 id="sales-list-title" className="font-bold text-[#0F172A]">Listado</h2>
-            <span className="text-xs text-[#64748B]">{pagination.total} venta(s)</span>
+            <span className="text-xs text-[#64748B]">{pagination.total} factura(s)</span>
           </div>
 
           {isLoading ? (
-            <div className="flex min-h-48 items-center justify-center" role="status" aria-label="Cargando ventas"><Loader2 className="h-7 w-7 animate-spin text-blue-600" /></div>
+            <div className="flex min-h-48 items-center justify-center" role="status" aria-label="Cargando facturas"><Loader2 className="h-7 w-7 animate-spin text-blue-600" /></div>
           ) : loadError ? (
             <div className="p-8 text-center" role="alert"><p className="font-semibold text-red-700">{loadError}</p></div>
           ) : sales.length === 0 ? (
             <div className="flex flex-col items-center gap-3 p-10 text-center">
               <FileText className="h-9 w-9 text-slate-400" />
-              <p className="font-semibold text-[#0F172A]">No hay ventas con estos filtros.</p>
-              <Link href="/pages/sales/new" className="app-button-primary"><Plus className="h-4 w-4" />Nueva venta</Link>
+              <p className="font-semibold text-[#0F172A]">No hay facturas con estos filtros.</p>
+              <Link href="/pages/sales/new" className="app-button-primary"><Plus className="h-4 w-4" />Nueva factura</Link>
             </div>
           ) : (
             <>
               {/* Pantallas angostas: tarjetas. */}
-              <ul className="divide-y divide-[#E2E8F0] md:hidden" aria-label="Ventas">
+              <ul className="divide-y divide-[#E2E8F0] md:hidden" aria-label="Facturas">
                 {sales.map((sale) => (
                   <li key={sale.id} data-testid="sale-card" className="space-y-2 p-4">
                     <div className="flex items-start justify-between gap-3">
@@ -153,23 +154,23 @@ export default function SalesPage() {
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-xs uppercase text-[#64748B]">
                     <tr>
-                      <th scope="col" className="px-5 py-3">Folio</th>
-                      <th scope="col" className="px-4 py-3">Cliente</th>
-                      <th scope="col" className="px-4 py-3">Fecha</th>
-                      <th scope="col" className="px-4 py-3">Estado</th>
-                      <th scope="col" className="px-4 py-3 text-right">Total</th>
-                      <th scope="col" className="px-5 py-3">Factura</th>
+                      <th scope="col" className="px-5 py-3 text-center">Folio</th>
+                      <th scope="col" className="px-4 py-3 text-center">Cliente</th>
+                      <th scope="col" className="px-4 py-3 text-center">Fecha</th>
+                      <th scope="col" className="px-4 py-3 text-center">Estado</th>
+                      <th scope="col" className="px-4 py-3 text-center">Total</th>
+                      <th scope="col" className="px-5 py-3 text-center">Factura</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0]">
                     {sales.map((sale) => (
                       <tr key={sale.id}>
-                        <td className="px-5 py-4"><Link href={`/pages/sales/${sale.id}`} className="font-semibold text-blue-600 hover:text-blue-700">{sale.folio}</Link></td>
-                        <td className="px-4 py-4"><p className="font-medium text-[#0F172A]">{sale.client?.name ?? "Sin cliente"}</p><p className="font-mono text-xs text-[#64748B]">{sale.client?.rfc}</p></td>
-                        <td className="px-4 py-4 text-[#475569]">{formatInvoiceDate(sale.created_at)}</td>
-                        <td className="px-4 py-4"><span className={getSaleStatusClass(sale.status)}>{getSaleStatusText(sale.status)}</span></td>
-                        <td className="px-4 py-4 text-right font-semibold tabular-nums">{formatInvoiceMoney(sale.total, sale.currency)}</td>
-                        <td className="px-5 py-4"><InvoiceLink sale={sale} /></td>
+                        <td className="px-5 py-4 text-center"><Link href={`/pages/sales/${sale.id}`} className="font-semibold text-blue-600 hover:text-blue-700">{sale.folio}</Link></td>
+                        <td className="px-4 py-4 text-center"><p className="font-medium text-[#0F172A]">{sale.client?.name ?? "Sin cliente"}</p><p className="font-mono text-xs text-[#64748B]">{sale.client?.rfc}</p></td>
+                        <td className="px-4 py-4 text-center text-[#475569]">{formatInvoiceDate(sale.created_at)}</td>
+                        <td className="px-4 py-4 text-center"><span className={getSaleStatusClass(sale.status)}>{getSaleStatusText(sale.status)}</span></td>
+                        <td className="px-4 py-4 text-center font-semibold tabular-nums">{formatInvoiceMoney(sale.total, sale.currency)}</td>
+                        <td className="px-5 py-4 text-center"><InvoiceLink sale={sale} /></td>
                       </tr>
                     ))}
                   </tbody>
@@ -179,10 +180,10 @@ export default function SalesPage() {
           )}
 
           {!isLoading && !loadError && pagination.lastPage > 1 && (
-            <nav className="flex items-center justify-between border-t border-[#E2E8F0] px-5 py-3 text-sm" aria-label="Paginación de ventas">
-              <button type="button" disabled={pagination.currentPage <= 1} onClick={() => reload({ ...query, page: pagination.currentPage - 1 })} className="app-button-secondary disabled:opacity-50"><ChevronLeft className="h-4 w-4" />Anterior</button>
+            <nav className="flex items-center justify-between border-t border-[#E2E8F0] px-5 py-3 text-sm" aria-label="Paginación de facturas">
+              <button type="button" disabled={pagination.currentPage <= 1} onClick={() => reload({ ...query, page: pagination.currentPage - 1 })} className="app-button-primary disabled:opacity-50"><ChevronLeft className="h-4 w-4" />Anterior</button>
               <span className="text-[#64748B]">Página {pagination.currentPage} de {pagination.lastPage}</span>
-              <button type="button" disabled={pagination.currentPage >= pagination.lastPage} onClick={() => reload({ ...query, page: pagination.currentPage + 1 })} className="app-button-secondary disabled:opacity-50">Siguiente<ChevronRight className="h-4 w-4" /></button>
+              <button type="button" disabled={pagination.currentPage >= pagination.lastPage} onClick={() => reload({ ...query, page: pagination.currentPage + 1 })} className="app-button-primary disabled:opacity-50">Siguiente<ChevronRight className="h-4 w-4" /></button>
             </nav>
           )}
         </section>

@@ -113,7 +113,7 @@ export default function Navbar({
         {/* Right: actions */}
         <div className="flex items-center gap-2">
 
-          {/* Notifications */}
+          {/* Notifications
           <button
             className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2E8F0] text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition-colors"
             title="Notificaciones"
@@ -121,33 +121,35 @@ export default function Navbar({
             <Bell className="h-4 w-4" />
             <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-blue-500 ring-1 ring-white" />
           </button>
+          */}
 
-          {/* Help */}
+          {/* Help
           <button
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2E8F0] text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition-colors"
             title="Ayuda"
           >
             <HelpCircle className="h-4 w-4" />
           </button>
+          */}
 
           {/* Nueva venta CTA (Fase 6.24: según el registro de pantallas) */}
           {nuevaVentaState === "unavailable" ? (
             <span
               aria-disabled="true"
               title="Próximamente"
-              className="hidden sm:flex cursor-not-allowed items-center gap-1.5 rounded-xl px-4 h-9 text-[13px] font-semibold text-slate-400 bg-slate-100"
+              className="flex cursor-not-allowed items-center gap-1.5 rounded-xl px-3 sm:px-4 h-9 text-[13px] font-semibold text-slate-400 bg-slate-100"
             >
               <Plus className="h-4 w-4" />
-              Nueva Factura
+              <span>Nueva Factura</span>
               <ScreenBadge state={nuevaVentaState} />
             </span>
           ) : nuevaVentaState !== "hidden" && (
             <Link
               href={NUEVA_VENTA_HREF}
-              className="hidden sm:flex items-center gap-1.5 rounded-xl px-4 h-9 text-[13px] font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+              className="flex items-center gap-1.5 rounded-xl px-3 sm:px-4 h-9 text-[13px] font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors"
             >
               <Plus className="h-4 w-4" />
-              Nueva Factura
+              <span>Nueva Factura</span>
               <ScreenBadge state={nuevaVentaState} />
             </Link>
           )}

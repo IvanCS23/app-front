@@ -51,6 +51,9 @@ export const SCREEN_STATUS: Readonly<Record<string, ScreenStatus>> = {
   "/pages/settings/observations": "demo",
   "/pages/settings/sellos": "real",
   "/pages/settings/correo": "real",
+  "/pages/subscriptions": "real",
+  "/pages/subscriptions/checkout": "real",
+  "/pages/subscriptions/success": "real",
   // Fase 6.32: cambiar la propia contraseña (cualquier rol).
   "/pages/settings/seguridad/password": "real",
   "/pages/statistics/charts": "demo",

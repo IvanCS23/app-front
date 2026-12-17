@@ -7,6 +7,7 @@ import {
   BookOpen,
   Lightbulb,
   Package,
+  PlayingCardsFan,
   ReceiptText,
   Store,
   X,
@@ -54,6 +55,7 @@ function OperationCard({
           : "hover:-translate-y-0.5 hover:border-[#0ea5e9] hover:shadow-md"
       }`}
     >
+      
       <div className="flex w-full items-start justify-between">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF4FF] text-[#004AC6] transition-colors duration-200 group-hover:bg-[#2563EB] group-hover:text-white">
           {icon}
@@ -129,7 +131,7 @@ export default function DashboardFacturaPro() {
               icon={<ReceiptText className="h-6 w-6" />}
               title="Facturas"
               description="Emite, consulta, descarga en PDF/XML y gestiona tus comprobantes fiscales."
-              href="/pages/sales/new"
+              href="/pages/sales"
             />
             <OperationCard
               icon={<Store className="h-6 w-6" />}
@@ -142,6 +144,12 @@ export default function DashboardFacturaPro() {
               title="Productos"
               description="Administra tu catálogo de productos y servicios, precios y claves fiscales."
               href="/pages/catalogs/products"
+            />
+            <OperationCard
+              icon={<PlayingCardsFan className="h-6 w-6" />}
+              title="Suscripciones"
+              description="Gestiona tus planes, periodos de facturación y métodos de pago recurrentes."
+              href="/pages/subscriptions"
             />
           </div>
         </div>

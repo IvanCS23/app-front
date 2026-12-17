@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, FileText, FilterX, Loader2, RefreshCw, Search } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
+import BackLink from "@/app/components/ui/BackLink";
 import {
   cfdiFolioView,
   emptyInvoiceFilters,
@@ -43,6 +45,7 @@ function statusFilterValue(value: string): "all" | InvoiceStatus {
 }
 
 export default function ConsultaFacturas() {
+  const router = useRouter();
   const [invoices, setInvoices] = useState<InvoiceListItem[]>([]);
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceListItem | null>(null);
   const [filters, setFilters] = useState<InvoiceFilters>(emptyInvoiceFilters);
@@ -126,12 +129,15 @@ export default function ConsultaFacturas() {
       <div className="mx-auto max-w-7xl space-y-4">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="mt-1 text-2xl font-extrabold text-[#0F172A] sm:text-3xl">Consultar facturas</h1>
+            <h1 className="text-2xl font-extrabold text-[#0F172A] sm:text-3xl">Consultar facturas</h1>
             <p className="mt-2 text-sm text-[#64748B]">Consulta paginada de las facturas registradas para tu empresa.</p>
           </div>
-          <button type="button" onClick={refresh} disabled={isLoading} className="app-button-secondary self-start">
-            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}Actualizar
-          </button>
+          <div className="flex flex-wrap gap-2 self-start">
+            <BackLink label="Volver" onClick={() => router.back()} />
+            <button type="button" onClick={refresh} disabled={isLoading} className="app-button-secondary">
+              {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}Actualizar
+            </button>
+          </div>
         </header>
 
         <section className="app-card p-5 sm:p-6" aria-labelledby="invoice-filters-title">
@@ -141,12 +147,12 @@ export default function ConsultaFacturas() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label="Búsqueda general"><input aria-label="Búsqueda general" value={filters.search} onChange={(event) => updateFilter("search", event.target.value)} className="app-input" placeholder="Folio, folio CFDI (FAC20), RFC o razón social" /></Field>
+            <Field label="Búsqueda general"><input aria-label="Búsqueda general" value={filters.search} onChange={(event) => updateFilter("search", event.target.value)} className="box box-input" placeholder="Folio, folio CFDI (FAC20), RFC o razón social" /></Field>
             <Field label="Estado"><select aria-label="Estado" value={filters.status} onChange={(event) => updateFilter("status", statusFilterValue(event.target.value))} className="box box-input">{invoiceStatusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></Field>
             <Field label="Método de pago"><select aria-label="Método de pago" value={filters.paymentMethod} onChange={(event) => updateFilter("paymentMethod", event.target.value === "PUE" || event.target.value === "PPD" ? event.target.value : "all")} className="box box-input"><option value="all">Todos</option><option value="PUE">PUE</option><option value="PPD">PPD</option></select></Field>
             <Field label="Orden"><select aria-label="Orden" value={`${query.sort}:${query.direction}`} onChange={(event) => { const [sort, direction] = event.target.value.split(":") as [InvoiceQuery["sort"], InvoiceQuery["direction"]]; setIsLoading(true); setLoadError(null); setQuery((current) => ({ ...current, sort, direction, page: 1 })); }} className="box box-input"><option value="created_at:desc">Más recientes</option><option value="created_at:asc">Más antiguas</option><option value="folio:asc">Folio ascendente</option><option value="total:desc">Mayor total</option><option value="total:asc">Menor total</option></select></Field>
-            <Field label="Fecha inicial"><input aria-label="Fecha inicial" type="date" value={filters.dateFrom} onChange={(event) => updateFilter("dateFrom", event.target.value)} className="app-input" /></Field>
-            <Field label="Fecha final"><input aria-label="Fecha final" type="date" value={filters.dateTo} onChange={(event) => updateFilter("dateTo", event.target.value)} className="app-input" /></Field>
+            <Field label="Fecha inicial"><input aria-label="Fecha inicial" type="date" value={filters.dateFrom} onChange={(event) => updateFilter("dateFrom", event.target.value)} className="box box-input" /></Field>
+            <Field label="Fecha final"><input aria-label="Fecha final" type="date" value={filters.dateTo} onChange={(event) => updateFilter("dateTo", event.target.value)} className="box box-input" /></Field>
           </div>
 
           <div className="mt-5 flex justify-center"><button type="button" onClick={applyFilters} className="app-button-primary"><Search className="h-4 w-4" />Buscar</button></div>
@@ -177,7 +183,7 @@ export default function ConsultaFacturas() {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] px-4 py-3">
               <label className="text-sm text-[#64748B]">Por página <select aria-label="Resultados por página" value={pagination.perPage} onChange={(event) => { setIsLoading(true); setLoadError(null); setQuery((current) => ({ ...current, per_page: Number(event.target.value) as 10 | 20 | 50 | 100, page: 1 })); }} className="ml-2 rounded-lg border border-slate-300 px-2 py-1"><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option></select></label>
-              <div className="flex items-center gap-2"><button type="button" aria-label="Página anterior" disabled={isLoading || pagination.currentPage <= 1} onClick={() => changePage(pagination.currentPage - 1)} className="app-button-secondary"><ChevronLeft className="h-4 w-4" /></button><span className="text-sm text-[#475569]">Página {pagination.currentPage} de {pagination.lastPage}</span><button type="button" aria-label="Página siguiente" disabled={isLoading || pagination.currentPage >= pagination.lastPage} onClick={() => changePage(pagination.currentPage + 1)} className="app-button-secondary"><ChevronRight className="h-4 w-4" /></button></div>
+              <div className="flex items-center gap-2"><button type="button" aria-label="Página anterior" disabled={isLoading || pagination.currentPage <= 1} onClick={() => changePage(pagination.currentPage - 1)} className="app-button-primary"><ChevronLeft className="h-4 w-4" /></button><span className="text-sm text-[#475569]">Página {pagination.currentPage} de {pagination.lastPage}</span><button type="button" aria-label="Página siguiente" disabled={isLoading || pagination.currentPage >= pagination.lastPage} onClick={() => changePage(pagination.currentPage + 1)} className="app-button-primary"><ChevronRight className="h-4 w-4" /></button></div>
             </div>
           </section>
 

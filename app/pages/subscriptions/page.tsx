@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
+import BackLink from "@/app/components/ui/BackLink";
 import { formatSubscriptionPrice, subscriptionPlans } from "@/src/data/subscriptionPlans";
 
 export default function SubscriptionsPage() {
@@ -33,18 +34,23 @@ export default function SubscriptionsPage() {
         }}
       >
         <div className="mx-auto max-w-6xl">
-          <header className="mx-auto mb-10 max-w-2xl text-center sm:mb-8">
-            <span className="mb-4 inline-block rounded-full bg-blue-100/80 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-blue-700">
-              {selectedPlan ? "Resumen de compra" : "Planes y paquetes"}
-            </span>
-            <h1 className="mb-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-              {selectedPlan ? "Revisa tu paquete" : "Elige el paquete ideal para tu negocio"}
-            </h1>
-            <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
-              {selectedPlan
-                ? "Confirma los detalles de tu selección antes de continuar al pago."
-                : "Selecciona el plan de facturación que mejor se adapte a las necesidades de tu negocio."}
-            </p>
+          <header className="relative mx-auto mb-10 max-w-2xl text-center sm:mb-2">
+            <div className="mb-4 sm:absolute sm:left-0 sm:top-0 sm:mb-0">
+              <BackLink label="Volver" onClick={() => router.back()} />
+            </div>
+            <div className="mx-auto max-w-xl">
+              <span className="mb-4 inline-block rounded-full bg-blue-100/80 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-blue-700">
+                {selectedPlan ? "Resumen de compra" : "Planes y paquetes"}
+              </span>
+              <h1 className="mb-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+                {selectedPlan ? "Revisa tu paquete" : "Elige el paquete ideal para tu negocio"}
+              </h1>
+              <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
+                {selectedPlan
+                  ? "Confirma los detalles de tu selección antes de continuar al pago."
+                  : "Selecciona el plan de facturación que mejor se adapte a las necesidades de tu negocio."}
+              </p>
+            </div>
           </header>
 
           {!selectedPlan ? (

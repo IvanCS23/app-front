@@ -205,7 +205,7 @@ export default function ResourcesPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedResource(null)}
-                  className="app-button-secondary"
+                  className="app-button-primary"
                 >
                   Cerrar
                 </button>

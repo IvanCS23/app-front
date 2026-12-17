@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Calendar,
@@ -18,6 +19,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
+import BackLink from "@/app/components/ui/BackLink";
 
 type InvoiceStatus = "Timbrada" | "Pendiente" | "Cancelada";
 
@@ -104,6 +106,7 @@ function getPageNumbers(current: number, total: number): (number | "ellipsis")[]
 }
 
 export default function InvoicesPage() {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<"Todas" | InvoiceStatus>("Todas");
   const [currentPage, setCurrentPage] = useState(1);
@@ -204,7 +207,8 @@ export default function InvoicesPage() {
             </p>
           </div>
 
-          <div className="shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <BackLink label="Volver" onClick={() => router.back()} />
             {isPackageExhausted ? (
               <div className="group relative inline-block">
                 <button
@@ -212,7 +216,7 @@ export default function InvoicesPage() {
                   disabled
                   aria-disabled="true"
                   aria-describedby="tooltip-cupo-activo"
-                  className="inline-flex cursor-not-allowed select-none items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-500 shadow-sm"
+                  className="app-button-primary"
                 >
                   <Lock className="h-4 w-4 text-slate-400" aria-hidden="true" />
                   Nueva factura
@@ -232,7 +236,7 @@ export default function InvoicesPage() {
                 onClick={() => {
                   window.location.href = "/pages/sales/new";
                 }}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-[#2563eb] focus:ring-offset-2"
+                className="app-button-primary"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Nueva factura

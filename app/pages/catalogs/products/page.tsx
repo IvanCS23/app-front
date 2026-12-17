@@ -1,10 +1,12 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import {
   SquarePen, Trash, X, ChevronDown, Info, CheckCircle2, Loader2, Search,
   Activity, FileText as FileTextIcon, AlertTriangle
 } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
+import BackLink from "@/app/components/ui/BackLink";
 import ComingSoon, { COMING_SOON_ACTION_CLASS, ComingSoonBadge, comingSoonActionProps } from "@/app/components/ui/ComingSoon";
 import SatKeySearch, { type SatKeyOption } from "@/app/components/sat/SatKeySearch";
 import {
@@ -714,7 +716,7 @@ const ProductModal = ({
         <div className="sticky bottom-0 flex justify-end gap-4 border-t border-[#E2E8F0] bg-white px-6 py-4">
           <button
             onClick={onClose} 
-            className="rounded-xl border border-red-100 bg-red-50 px-6 py-2 font-semibold text-red-600 shadow-sm transition hover:bg-red-100 hover:shadow-md"
+            className="rounded-xl border border-red-100 bg-red-500 px-6 py-2 font-semibold text-white shadow-sm transition hover:bg-red-700 hover:shadow-md"
             disabled={isLoading}
           >
             Cerrar
@@ -741,6 +743,7 @@ const ProductModal = ({
 
 // Componente principal
 export default function CatalogoProductos() {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
@@ -750,6 +753,8 @@ export default function CatalogoProductos() {
   const [filteredProductos, setFilteredProductos] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
 
   // Estados para el modal de producto
@@ -940,17 +945,19 @@ export default function CatalogoProductos() {
     }
   };
 
-  const handleDeleteProduct = async (productId: number) => {
-    if (!confirm("¿Estás seguro de que deseas eliminar este producto?")) {
-      return;
-    }
-    
+  const handleDeleteProduct = async () => {
+    if (!productToDelete?.id) return;
+
+    setIsDeleting(true);
     try {
-      await deleteProduct(productId);
+      await deleteProduct(productToDelete.id);
       setToast({ message: "Producto eliminado correctamente", type: "success" });
+      setProductToDelete(null);
       await loadProducts(); // Recargar productos
     } catch (error: any) {
       setToast({ message: error.message || "Error al eliminar producto", type: "error" });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -984,7 +991,7 @@ export default function CatalogoProductos() {
     <AppLayout>
       <div className="min-h-screen bg-slate-50 text-[#0F172A]">
         <div className="space-y-4">
-          <div className="p-1">
+          <div className="">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div>
                 <h1 className="text-3xl font-extrabold tracking-tight text-[#0F172A]">Catálogo de Productos</h1>
@@ -993,17 +1000,18 @@ export default function CatalogoProductos() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
+                <BackLink label="Volver" onClick={() => router.back()} />
                 {/* Fase 6.26.1: la importación masiva todavía no existe (no hay endpoint). */}
                 <button
                   {...comingSoonActionProps}
-                  className={`flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-semibold text-white shadow-sm ${COMING_SOON_ACTION_CLASS}`}
+                  className={`flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white shadow-sm ${COMING_SOON_ACTION_CLASS}`}
                 >
                   Carga masiva
                   <ComingSoonBadge />
                 </button>
                 <button
                   onClick={openProductModal}
-                  className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md"
+                  className="app-button-primary"
                 >
                   Agregar producto
                 </button>
@@ -1069,8 +1077,9 @@ export default function CatalogoProductos() {
                             </button>
                             <button
                               className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-100 bg-red-50 text-red-600 transition hover:bg-red-100 hover:shadow-sm"
-                              onClick={() => producto.id && handleDeleteProduct(producto.id)}
+                              onClick={() => setProductToDelete(producto)}
                               title="Eliminar producto"
+                              aria-label={`Eliminar ${producto.name}`}
                             >
                               <Trash className="h-4 w-4" />
                             </button>
@@ -1212,6 +1221,76 @@ export default function CatalogoProductos() {
         pendingTaxes={pendingTaxes}
         isLoading={isSaving}
       />
+
+      {productToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            onClick={() => !isDeleting && setProductToDelete(null)}
+            aria-label="Cerrar confirmación de eliminación"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-product-title"
+            className="relative w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#F8FAFC] px-6 py-4">
+              <h2 id="delete-product-title" className="text-xl font-bold text-[#0F172A]">
+                Confirmar eliminación
+              </h2>
+              <button
+                type="button"
+                onClick={() => setProductToDelete(null)}
+                disabled={isDeleting}
+                aria-label="Cerrar"
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex items-start gap-3 p-6">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+                <Trash className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="font-medium text-[#0F172A]">
+                  ¿Estás seguro de eliminar “{productToDelete.name}”?
+                </p>
+                <p className="mt-1 text-sm text-[#64748B]">
+                  Esta acción no se puede deshacer.
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 border-t border-[#E2E8F0] bg-[#F8FAFC] px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setProductToDelete(null)}
+                disabled={isDeleting}
+                className="rounded-xl border border-[#E2E8F0] bg-white px-5 py-2 font-medium text-[#475569] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteProduct}
+                disabled={isDeleting}
+                className="inline-flex items-center gap-2 rounded-xl bg-red-500 px-5 py-2 font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Eliminando...
+                  </>
+                ) : (
+                  "Eliminar producto"
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Toast */}
       {toast && (
