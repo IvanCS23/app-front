@@ -1,11 +1,5 @@
 export const DASHBOARD_TIP_DISMISSED_KEY = "dashboard-tip-dismissed";
 
-export const DASHBOARD_TIP_OF_DAY = {
-  title: "Valida los datos fiscales antes de timbrar",
-  content:
-    "Verifica que el RFC, nombre o razón social y código postal del receptor coincidan exactamente con su Constancia de Situación Fiscal para evitar rechazos en CFDI 4.0.",
-};
-
 const DASHBOARD_TIP_CHANGE_EVENT = "dashboard-tip-dismissed-change";
 
 export function isDashboardTipDismissed(): boolean {

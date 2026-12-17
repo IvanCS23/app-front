@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useSyncExternalStore } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -17,12 +17,13 @@ import ScreenBadge from "@/app/components/ui/ScreenBadge";
 import { useAuth } from "@/src/hooks/useAuth";
 import { getToken } from "@/src/services/auth.services";
 import {
-  DASHBOARD_TIP_OF_DAY,
   dismissDashboardTip,
   isDashboardTipDismissed,
   subscribeToDashboardTipDismissal,
 } from "@/src/data/dashboardTip";
 import { navState } from "@/src/data/screenStatus";
+import { getDailyTip } from "@/src/services/library.services";
+import type { LibraryTip } from "@/src/types/library";
 
 type OperationCardProps = {
   icon: React.ReactNode;
@@ -88,7 +89,27 @@ export default function DashboardFacturaPro() {
     isDashboardTipDismissed,
     () => true,
   );
-  const isTipOpen = !loading && Boolean(user) && Boolean(getToken()) && !isTipDismissed;
+  const canShowTip = !loading && Boolean(user) && Boolean(getToken()) && !isTipDismissed;
+  // FAC-26: el tip del día lo elige el backend; sin tips publicados (o si
+  // falla la carga) no se muestra el aviso.
+  const [dailyTip, setDailyTip] = useState<LibraryTip | null>(null);
+
+  useEffect(() => {
+    if (!canShowTip) return;
+
+    let active = true;
+    getDailyTip()
+      .then((tip) => {
+        if (active) setDailyTip(tip);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, [canShowTip]);
+
+  const isTipOpen = canShowTip && dailyTip !== null;
 
   return (
     <AppLayout>
@@ -166,11 +187,13 @@ export default function DashboardFacturaPro() {
               <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
                 Tip del día
               </p>
-              <p className="mt-1 text-sm font-semibold text-[#0F172A]">
-                {DASHBOARD_TIP_OF_DAY.title}
-              </p>
-              <p className="mt-1 text-sm leading-5 text-[#475569]">
-                {DASHBOARD_TIP_OF_DAY.content}
+              {dailyTip?.title && (
+                <p className="mt-1 text-sm font-semibold text-[#0F172A]">
+                  {dailyTip.title}
+                </p>
+              )}
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-[#475569]">
+                {dailyTip?.content}
               </p>
             </div>
             <button

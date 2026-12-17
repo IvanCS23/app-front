@@ -69,6 +69,28 @@ describe("GET /api/user al cargar (Fase 6.35, D10)", () => {
     expect(localStorage.getItem("api_token")).toBe("token-valido");
   });
 
+  it.each([
+    ["200", () => new Response(JSON.stringify({ user: { ...cachedUser, name: "Sesión anterior" } }), { status: 200 })],
+    ["401", () => new Response(JSON.stringify({ message: "Unauthenticated." }), { status: 401 })],
+  ])("un %s tardío de la sesión anterior no toca la sesión nueva", async (_label, lateResponse) => {
+    let answerMe: (response: Response) => void = () => {};
+    vi.stubGlobal("fetch", vi.fn((url: string) =>
+      url.endsWith("/api/user")
+        ? new Promise<Response>((resolve) => { answerMe = resolve; })
+        : Promise.resolve(new Response(JSON.stringify({ token: "nuevo-token", user: { ...cachedUser, name: "Sesión nueva" } }), { status: 200 }))
+    ));
+    render(<AuthProvider><Probe /><LoginProbe /></AuthProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Iniciar sesión" }));
+    await waitFor(() => expect(screen.getByTestId("probe")).toHaveTextContent("Sesión nueva"));
+
+    answerMe(lateResponse());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByTestId("probe")).toHaveTextContent("Sesión nueva");
+    expect(localStorage.getItem("api_token")).toBe("nuevo-token");
+    expect(JSON.parse(localStorage.getItem("auth_user")!).name).toBe("Sesión nueva");
+  });
+
   it("un nuevo inicio de sesión permite mostrar el tip otra vez", async () => {
     localStorage.removeItem("api_token");
     localStorage.setItem(DASHBOARD_TIP_DISMISSED_KEY, "true");

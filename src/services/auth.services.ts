@@ -6,6 +6,9 @@ export interface LoginCredentials {
   password: string;
 }
 
+/** Pantalla desde la que se entra; Laravel sólo acepta los roles de ese portal. */
+export type LoginPortal = "app" | "admin";
+
 export type CompanyIntegrationStatus = "pending" | "connected" | "disconnected" | "error";
 
 /** Registro de clientes: estado del alta en Facturapi (null: la dio de alta el operador). */
@@ -54,12 +57,13 @@ export interface ApiError {
 }
 
 export async function loginRequest(
-  credentials: LoginCredentials
+  credentials: LoginCredentials,
+  portal: LoginPortal
 ): Promise<LoginResponse> {
   const res = await fetch(`${API_URL}/api/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify(credentials),
+    body: JSON.stringify({ ...credentials, portal }),
   });
 
   const data = await res.json().catch(() => null);

@@ -78,10 +78,10 @@ describe("AdminLoginPage", () => {
     );
   });
 
-  it("shows a clear error when authentication is rejected", async () => {
+  it("shows only the generic backend message when authentication is rejected", async () => {
     const user = userEvent.setup();
     authMocks.loginAdmin.mockRejectedValue(
-      new Error("Esta cuenta no tiene permisos para acceder a la consola administrativa."),
+      new Error("Las credenciales proporcionadas son incorrectas."),
     );
 
     render(<AdminLoginPage />);
@@ -94,8 +94,9 @@ describe("AdminLoginPage", () => {
       screen.getByRole("button", { name: /Acceder a Consola Administrativa/ }),
     );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Esta cuenta no tiene permisos",
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Las credenciales proporcionadas son incorrectas.",
     );
+    expect(authMocks.push).not.toHaveBeenCalled();
   });
 });

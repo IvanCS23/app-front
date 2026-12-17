@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   AlertTriangle,
@@ -14,14 +14,21 @@ import {
 } from "lucide-react";
 import { useOpenAdminSidebar } from "@/app/admin/AdminSidebarContext";
 import Navbar from "@/app/components/layout/Navbar";
+import {
+  createPlatformTip,
+  deletePlatformTip,
+  ensureLibraryCategory,
+  getPlatformTips,
+  updatePlatformTip,
+} from "@/src/services/library.services";
+import type { LibraryTip } from "@/src/types/library";
 
-type TipCategory =
-  | "Facturación básica"
-  | "Facturación avanzada"
-  | "Regímenes fiscales"
-  | "CFDI y SAT"
-  | "Pagos y cobranza"
-  | "Buenas prácticas";
+/**
+ * FAC-26: los tips se guardan en la API (sólo el operador de la plataforma
+ * puede escribir; a otro admin el backend le responde 403). La categoría se
+ * elige por nombre: si aún no existe en la biblioteca, se crea al guardar.
+ */
+type TipCategory = string;
 
 type Tip = {
   id: number;
@@ -69,40 +76,35 @@ const categoryStyles: Record<
   },
 };
 
-const initialTips: Tip[] = [
-  {
-    id: 1,
-    title: "Verificación de RFC antes de timbrar",
-    content:
-      "Antes de emitir una factura, confirma que el RFC del receptor esté activo y coincida exactamente con su Constancia de Situación Fiscal. Un RFC incorrecto provoca rechazo del CFDI y retrasa el pago.",
-    category: "Facturación básica",
-  },
-  {
-    id: 2,
-    title: "Uso correcto de CFDI 4.0",
-    content:
-      "A partir de la versión 4.0 el nombre o razón social del receptor debe coincidir con el SAT. Revisa el régimen fiscal y el código postal antes de timbrar para evitar rechazos.",
-    category: "CFDI y SAT",
-  },
-  {
-    id: 3,
-    title: "Respaldo automático de XML y PDF",
-    content:
-      "Conserva copia de cada XML y PDF timbrado durante al menos 5 años. FactNova los resguarda, pero descargar un respaldo local te protege ante cualquier contingencia fiscal.",
-    category: "Buenas prácticas",
-  },
-  {
-    id: 4,
-    title: "Conciliación mensual de facturas emitidas",
-    content:
-      "Al cierre de cada mes compara el total facturado contra tus ingresos reales. Detecta a tiempo facturas canceladas, pendientes de pago o duplicadas.",
-    category: "Pagos y cobranza",
-  },
-];
+/** Categoría sin estilo propio (creada fuera de esta pantalla). */
+const DEFAULT_CATEGORY_STYLE = {
+  className: "bg-slate-100 text-slate-700 border-slate-200",
+  dot: "bg-slate-500",
+};
+
+function styleOf(category: TipCategory) {
+  return categoryStyles[category] ?? DEFAULT_CATEGORY_STYLE;
+}
+
+function toTip(tip: LibraryTip): Tip {
+  return {
+    id: tip.id,
+    // Tips anteriores a la columna title llegan con null.
+    title: tip.title ?? "",
+    content: tip.content,
+    category: tip.category?.name ?? "Sin categoría",
+  };
+}
+
+function messageOf(reason: unknown, fallback: string): string {
+  return reason instanceof Error && reason.message ? reason.message : fallback;
+}
 
 export default function AdminTipsPage() {
   const openAdminSidebar = useOpenAdminSidebar();
-  const [tips, setTips] = useState<Tip[]>(initialTips);
+  const [tips, setTips] = useState<Tip[] | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [dialog, setDialog] = useState<
     | { type: "create" }
     | { type: "view" | "edit" | "delete"; tip: Tip }
@@ -121,6 +123,28 @@ export default function AdminTipsPage() {
     const timer = setTimeout(() => setToast(null), 5000);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  // Después de cada cambio se vuelve a leer del servidor.
+  const loadTips = useCallback(async () => {
+    try {
+      setTips((await getPlatformTips()).map(toTip));
+      setListError(null);
+    } catch (reason) {
+      setListError(messageOf(reason, "No fue posible cargar los tips."));
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadTips();
+  }, [loadTips]);
+
+  // Las categorías fijas de la pantalla y las que ya traigan los tips.
+  const categoryOptions = [
+    ...CATEGORIES,
+    ...Array.from(new Set((tips ?? []).map((tip) => tip.category))).filter(
+      (category) => !CATEGORIES.includes(category),
+    ),
+  ];
 
   const openCreate = () => {
     setFormTitle("");
@@ -153,8 +177,9 @@ export default function AdminTipsPage() {
     setError(null);
   };
 
-  const handleSave = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saving) return;
     const title = formTitle.trim();
     const content = formContent.trim();
 
@@ -171,41 +196,52 @@ export default function AdminTipsPage() {
       return;
     }
 
-    if (dialog?.type === "create") {
-      const nextId = Math.max(0, ...tips.map((tip) => tip.id)) + 1;
-      setTips((current) => [
-        ...current,
-        { id: nextId, title, content, category: formCategory },
-      ]);
-      setToast({
-        message: `El tip "${title}" se registró correctamente.`,
-        tone: "success",
-      });
-    } else if (dialog?.type === "edit") {
-      setTips((current) =>
-        current.map((tip) =>
-          tip.id === dialog.tip.id
-            ? { ...tip, title, content, category: formCategory }
-            : tip,
-        ),
-      );
-      setToast({
-        message: `El tip "${title}" se actualizó correctamente.`,
-        tone: "success",
-      });
-    }
+    if (dialog?.type !== "create" && dialog?.type !== "edit") return;
 
-    closeDialog();
+    setSaving(true);
+    try {
+      const payload = {
+        library_category_id: await ensureLibraryCategory(formCategory),
+        title,
+        content,
+      };
+
+      if (dialog.type === "create") {
+        await createPlatformTip(payload);
+      } else {
+        await updatePlatformTip(dialog.tip.id, payload);
+      }
+
+      await loadTips();
+      setToast({
+        message: `El tip "${title}" se ${dialog.type === "create" ? "registró" : "actualizó"} correctamente.`,
+        tone: "success",
+      });
+      closeDialog();
+    } catch (reason) {
+      setError(messageOf(reason, "No fue posible guardar el tip."));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleDelete = () => {
-    if (dialog?.type !== "delete") return;
-    setTips((current) => current.filter((tip) => tip.id !== dialog.tip.id));
-    setToast({
-      message: `El tip "${dialog.tip.title}" se eliminó correctamente.`,
-      tone: "danger",
-    });
-    closeDialog();
+  const handleDelete = async () => {
+    if (dialog?.type !== "delete" || saving) return;
+
+    setSaving(true);
+    try {
+      await deletePlatformTip(dialog.tip.id);
+      await loadTips();
+      setToast({
+        message: `El tip "${dialog.tip.title}" se eliminó correctamente.`,
+        tone: "danger",
+      });
+      closeDialog();
+    } catch (reason) {
+      setError(messageOf(reason, "No fue posible eliminar el tip."));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -253,7 +289,19 @@ export default function AdminTipsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
-                {tips.length === 0 ? (
+                {listError ? (
+                  <tr>
+                    <td colSpan={5} role="alert" className="px-6 py-10 text-center text-sm text-rose-600">
+                      {listError}
+                    </td>
+                  </tr>
+                ) : tips === null ? (
+                  <tr>
+                    <td colSpan={5} className="px-6 py-10 text-center text-sm text-slate-500">
+                      Cargando tips…
+                    </td>
+                  </tr>
+                ) : tips.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-6 py-10 text-center text-sm text-slate-500">
                       No hay tips registrados todavía.
@@ -261,7 +309,7 @@ export default function AdminTipsPage() {
                   </tr>
                 ) : (
                   tips.map((tip) => {
-                    const styles = categoryStyles[tip.category];
+                    const styles = styleOf(tip.category);
                     return (
                       <tr
                         key={tip.id}
@@ -354,7 +402,7 @@ export default function AdminTipsPage() {
                       <p className="mt-0.5 text-xs text-slate-500">
                         {dialog.type === "delete"
                           ? "Esta acción no se puede deshacer."
-                          : "Los cambios se guardan solo en esta vista de demostración."}
+                          : "Los cambios se publican para todos los clientes."}
                       </p>
                     </div>
                   </div>
@@ -385,10 +433,10 @@ export default function AdminTipsPage() {
                         </span>
                         <div className="mt-1">
                           <span
-                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${categoryStyles[dialog.tip.category].className}`}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${styleOf(dialog.tip.category).className}`}
                           >
                             <span
-                              className={`h-1.5 w-1.5 rounded-full ${categoryStyles[dialog.tip.category].dot}`}
+                              className={`h-1.5 w-1.5 rounded-full ${styleOf(dialog.tip.category).dot}`}
                             />
                             {dialog.tip.category}
                           </span>
@@ -470,12 +518,12 @@ export default function AdminTipsPage() {
                             required
                             value={formCategory}
                             onChange={(event) => {
-                              setFormCategory(event.target.value as TipCategory);
+                              setFormCategory(event.target.value);
                               setError(null);
                             }}
                             className="h-10 w-full appearance-none rounded-lg border-2 border-slate-200 bg-white px-3 pr-9 text-sm text-slate-700 outline-none transition hover:bg-slate-100 focus:border-[#2563eb]"
                           >
-                            {CATEGORIES.map((category) => (
+                            {categoryOptions.map((category) => (
                               <option key={category} value={category}>
                                 {category}
                               </option>
@@ -511,7 +559,8 @@ export default function AdminTipsPage() {
                         </button>
                         <button
                           type="submit"
-                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1d4ed8] sm:w-auto"
+                          disabled={saving}
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1d4ed8] disabled:opacity-60 sm:w-auto"
                         >
                           {dialog.type === "create" ? "Registrar" : "Guardar cambios"}
                         </button>
@@ -526,6 +575,12 @@ export default function AdminTipsPage() {
                         <strong>{dialog.tip.title}</strong>? Esta acción no se
                         puede deshacer.
                       </p>
+                      {error && (
+                        <p className="mt-2 flex items-center gap-1 text-xs text-rose-600">
+                          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                          {error}
+                        </p>
+                      )}
                       <div className="mt-4 flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:justify-end">
                         <button
                           type="button"
@@ -537,7 +592,8 @@ export default function AdminTipsPage() {
                         <button
                           type="button"
                           onClick={handleDelete}
-                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 sm:w-auto"
+                          disabled={saving}
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-60 sm:w-auto"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           Eliminar tip

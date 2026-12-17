@@ -20,7 +20,7 @@ export const SOCIAL_VERIFIER_KEY = "social_login_verifier";
 
 /** Códigos que /login sabe mostrar (los de Laravel y session_expired, propio). */
 export type SocialErrorCode =
-  | "not_client"
+  | "invalid_credentials"
   | "account_not_found"
   | "email_not_verified"
   | "user_inactive"
@@ -29,8 +29,8 @@ export type SocialErrorCode =
   | "session_expired";
 
 const SOCIAL_ERROR_MESSAGES: Record<SocialErrorCode, string> = {
-  not_client:
-    "El acceso con Google o Microsoft es sólo para cuentas de cliente. Inicia sesión con tu correo y contraseña.",
+  // El mismo texto que Laravel da con una contraseña incorrecta.
+  invalid_credentials: "Las credenciales proporcionadas son incorrectas.",
   account_not_found:
     "No encontramos una cuenta con ese correo. Pide a tu administrador que te dé de alta.",
   email_not_verified:
@@ -47,8 +47,12 @@ function isSocialErrorCode(value: string): value is SocialErrorCode {
   return Object.prototype.hasOwnProperty.call(SOCIAL_ERROR_MESSAGES, value);
 }
 
-/** Cualquier valor fuera de la lista cerrada se trata como provider_error. */
+/**
+ * Cualquier valor fuera de la lista cerrada se trata como provider_error.
+ * not_client es el código antiguo de invalid_credentials.
+ */
 export function normalizeSocialError(value: string | null | undefined): SocialErrorCode {
+  if (value === "not_client") return "invalid_credentials";
   return value && isSocialErrorCode(value) ? value : "provider_error";
 }
 
@@ -113,7 +117,8 @@ export function isSocialSignupRequired(value: unknown): value is SocialSignupReq
 
 const EXCHANGE_ERRORS: Record<string, SocialErrorCode> = {
   INVALID_CODE: "session_expired",
-  NOT_CLIENT: "not_client",
+  INVALID_CREDENTIALS: "invalid_credentials",
+  NOT_CLIENT: "invalid_credentials",
   ACCOUNT_NOT_FOUND: "account_not_found",
   USER_INACTIVE: "user_inactive",
 };
