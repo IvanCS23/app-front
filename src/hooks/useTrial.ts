@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/src/hooks/useAuth";
 import { getTrialStatus, type TrialStatus } from "@/src/services/registration.services";
 
-const TRIAL_CHANGED = "trial:changed";
+export const TRIAL_CHANGED = "trial:changed";
 
 /** Vuelve a leer la prueba en todos los que la muestran (aviso y pantalla de planes). */
 export function notifyTrialChanged(): void {
