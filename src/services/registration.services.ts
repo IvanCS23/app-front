@@ -1,5 +1,6 @@
 import { API_URL } from "@/src/config/api";
 import { AccountFormError, type AuthCompany, type LoginResponse, type PacSetupState } from "@/src/services/auth.services";
+import { getStamps } from "@/src/services/billing.services";
 import { CompanyApiError } from "@/src/services/company.services";
 import { getAuthHeaders, translateApiMessage } from "@/src/services/http";
 import type { CompanyFiscalInput } from "@/src/types/company";
@@ -153,14 +154,13 @@ export interface TrialStatus {
   expires_at: string | null;
 }
 
-/** GET /api/billing/stamps → estado de la prueba de la empresa; null si no se pudo leer. */
+/**
+ * GET /api/billing/stamps → estado de la prueba de la empresa; null si no se
+ * pudo leer. Comparte la petición con quien lea el saldo al mismo tiempo.
+ */
 export async function getTrialStatus(): Promise<TrialStatus | null> {
   try {
-    const response = await fetch(`${API_URL}/api/billing/stamps`, { headers: getAuthHeaders() });
-    if (!response.ok) return null;
-
-    const body = (await response.json().catch(() => null)) as { trial?: TrialStatus | null } | null;
-    return body?.trial ?? null;
+    return (await getStamps()).trial;
   } catch {
     return null;
   }

@@ -1,40 +1,24 @@
 "use client";
 
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Check,
-  CreditCard,
+  LockKeyhole,
 } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
 import {
+  formatPlanInvoices,
+  formatPlanKind,
+  formatPlanValidity,
   formatSubscriptionPrice,
-  subscriptionPlans,
 } from "@/src/data/subscriptionPlans";
-
-type PaymentMethodId = "card" | "wallet";
-
-const paymentMethods: {
-  id: PaymentMethodId;
-  label: string;
-  description: string;
-  icon: typeof CreditCard;
-}[] = [
-  {
-    id: "card",
-    label: "Tarjeta",
-    description: "Tarjeta de crédito o débito",
-    icon: CreditCard,
-  },
-  {
-    id: "wallet",
-    label: "Mercado Pago",
-    description: "Pago con Mercado Pago",
-    icon: CreditCard,
-  },
-];
+import { useAuth } from "@/src/hooks/useAuth";
+import { useBillingPackages } from "@/src/hooks/useBilling";
+import { savePendingCheckout, startCheckout } from "@/src/services/billing.services";
+import { navigateTo } from "@/src/services/browserNavigation";
 
 function MercadoPagoBrand({ showWordmark = false }: { showWordmark?: boolean }) {
   return (
@@ -58,29 +42,24 @@ function MercadoPagoBrand({ showWordmark = false }: { showWordmark?: boolean }) 
 
 function SubscriptionCheckoutContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
+  const { user } = useAuth();
+  // Sólo un client contrata (el backend lo exige igual: 403 ROLE_NOT_ALLOWED).
+  const canPurchase = user?.role === "client" && user.company != null;
+  const roleNoteId = useId();
   const planId = searchParams.get("plan");
-  const plan = subscriptionPlans.find((item) => item.id === planId) ?? null;
-  const [selectedMethod, setSelectedMethod] = useState<PaymentMethodId>("card");
+  const packages = useBillingPackages();
+  const plan = packages.status === "ready" ? (packages.data.find((item) => item.code === planId) ?? null) : null;
   const [requiresInvoice, setRequiresInvoice] = useState(false);
   const [paymentNotice, setPaymentNotice] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
+  // Un doble clic no debe crear dos órdenes.
+  const submitting = useRef(false);
 
-  const activeMethod = paymentMethods.find((method) => method.id === selectedMethod);
-
-  const handlePaymentAttempt = (event: FormEvent<HTMLFormElement>) => {
+  const handlePayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (processing) return;
+    if (!plan || !canPurchase || submitting.current) return;
 
-    // 1) Validación nativa de los campos required
-    if (!event.currentTarget.checkValidity()) {
-      event.currentTarget.reportValidity();
-      setPaymentNotice("Completa los campos obligatorios antes de continuar.");
-      return;
-    }
-
-    // 2) Validación adicional para facturación
     if (requiresInvoice) {
       const rfc = (event.currentTarget.elements.namedItem("rfc") as HTMLInputElement | null)?.value.trim();
       const razon = (event.currentTarget.elements.namedItem("razon_social") as HTMLInputElement | null)?.value.trim();
@@ -91,15 +70,20 @@ function SubscriptionCheckoutContent() {
       }
     }
 
-    // 3) Simula el pago y redirige
+    submitting.current = true;
     setPaymentNotice(null);
     setProcessing(true);
 
-    setTimeout(() => {
+    try {
+      // El backend crea la orden y la liga de pago; aquí no hay llaves de Mercado Pago.
+      const checkout = await startCheckout(plan.code);
+      savePendingCheckout({ order_id: checkout.order_id, package: plan.code });
+      navigateTo(checkout.checkout_url);
+    } catch (error: unknown) {
+      setPaymentNotice(error instanceof Error ? error.message : "No pudimos iniciar el pago. Inténtalo de nuevo.");
       setProcessing(false);
-      const planParam = plan ? `?plan=${plan.id}` : "";
-      router.push(`/pages/subscriptions/success${planParam}`);
-    }, 1200);
+      submitting.current = false;
+    }
   };
 
   return (
@@ -126,7 +110,17 @@ function SubscriptionCheckoutContent() {
           </h1>
         </header>
 
-        {!plan ? (
+        {packages.status === "loading" ? (
+          <p role="status" className="text-sm text-slate-600">Cargando paquete…</p>
+        ) : packages.status === "error" ? (
+          <section role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
+            <h2 className="font-semibold text-amber-900">No pudimos cargar el paquete</h2>
+            <p className="mt-1 text-sm text-amber-800">Revisa tu conexión e inténtalo de nuevo.</p>
+            <button type="button" onClick={packages.retry} className="mt-4 inline-flex text-sm font-semibold text-blue-700 hover:text-blue-800">
+              Reintentar
+            </button>
+          </section>
+        ) : !plan ? (
           <section role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
             <h2 className="font-semibold text-amber-900">No se encontró el paquete</h2>
             <p className="mt-1 text-sm text-amber-800">Regresa a la selección de planes para comenzar de nuevo.</p>
@@ -135,159 +129,34 @@ function SubscriptionCheckoutContent() {
             </Link>
           </section>
         ) : (
-          <form noValidate onSubmit={handlePaymentAttempt}>
+          <form noValidate onSubmit={(event) => void handlePayment(event)}>
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
               <section
-                aria-label="Método de pago y datos de facturación"
+                aria-label="Pago y datos de facturación"
                 className="space-y-6 lg:col-span-7"
               >
                 <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
-                  <div className="mb-5 flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <h2 className="text-lg font-semibold text-slate-900">Selecciona tu método de pago</h2>
-                      <p className="mt-0.5 text-xs text-slate-500">Captura datos de prueba; no se procesarán cargos.</p>
-                    </div>
+                  <div className="flex items-start gap-3">
+                    <MercadoPagoBrand showWordmark />
                   </div>
-
-                  <div aria-label="Métodos de pago" className="grid grid-cols-2 gap-3" role="tablist">
-                    {paymentMethods.map((method) => {
-                      const Icon = method.icon;
-                      const isSelected = selectedMethod === method.id;
-
-                      return (
-                        <button
-                          key={method.id}
-                          id={`payment-tab-${method.id}`}
-                          type="button"
-                          role="tab"
-                          aria-selected={isSelected}
-                          aria-controls="payment-method-panel"
-                          disabled={processing}
-                          onClick={() => {
-                            setSelectedMethod(method.id);
-                            setPaymentNotice(null);
-                          }}
-                          className={`flex min-h-16 items-center gap-3 rounded-xl border-2 px-3 py-3 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
-                            isSelected
-                              ? "border-blue-600 bg-blue-50/60 text-blue-800"
-                              : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-slate-50"
-                          }`}
-                        >
-                          {method.id === "wallet" ? (
-                            <MercadoPagoBrand />
-                          ) : (
-                            <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                          )}
-                          <span className="min-w-0">
-                            <span className="block text-sm font-semibold">{method.label}</span>
-                            <span className="mt-0.5 block text-[11px] font-normal text-slate-500">{method.description}</span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div
-                    id="payment-method-panel"
-                    role="tabpanel"
-                    aria-labelledby={`payment-tab-${selectedMethod}`}
-                    className="mt-5 rounded-xl border border-blue-100 bg-blue-50/60 p-5"
-                  >
-                    {selectedMethod === "card" ? (
-                      <div className="space-y-5">
-                        <div className="flex flex-col gap-3 border-b border-blue-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
-                          <div>
-                            <h3 className="text-sm font-semibold text-slate-900">Tarjetas aceptadas</h3>
-                            <p className="mt-0.5 text-xs text-slate-600">Crédito y débito</p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="inline-flex h-8 items-center rounded-md border border-slate-200 bg-white px-2.5 text-xs font-black italic tracking-wide text-[#1434CB]">VISA</span>
-                            <span aria-label="Mastercard" className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2">
-                              <span className="flex items-center" aria-hidden="true">
-                                <span className="h-4 w-4 rounded-full bg-[#EB001B]" />
-                                <span className="-ml-1.5 h-4 w-4 rounded-full bg-[#F79E1B]/90" />
-                              </span>
-                              <span className="text-[9px] font-bold tracking-tight text-slate-700">Mastercard</span>
-                            </span>
-                          </div>
-                        </div>
-
-                        <div>
-                          <label htmlFor="card-number" className="mb-1.5 block text-sm font-medium text-slate-700">Número de tarjeta</label>
-                          <input
-                            id="card-number"
-                            name="card_number"
-                            type="text"
-                            inputMode="numeric"
-                            autoComplete="off"
-                            maxLength={19}
-                            required
-                            disabled={processing}
-                            placeholder="0000 0000 0000 0000"
-                            className="box box-input"
-                            onChange={() => setPaymentNotice(null)}
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor="card-holder" className="mb-1.5 block text-sm font-medium text-slate-700">Nombre del titular</label>
-                          <input
-                            id="card-holder"
-                            name="card_holder"
-                            type="text"
-                            autoComplete="off"
-                            required
-                            disabled={processing}
-                            placeholder="Como aparece en la tarjeta"
-                            className="box box-input"
-                            onChange={() => setPaymentNotice(null)}
-                          />
-                        </div>
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <label htmlFor="card-expiry" className="mb-1.5 block text-sm font-medium text-slate-700">Fecha de expiración</label>
-                            <input
-                              id="card-expiry"
-                              name="card_expiry"
-                              type="text"
-                              inputMode="numeric"
-                              autoComplete="off"
-                              maxLength={5}
-                              required
-                              disabled={processing}
-                              placeholder="MM/AA"
-                              className="box box-input"
-                              onChange={() => setPaymentNotice(null)}
-                            />
-                          </div>
-                          <div>
-                            <label htmlFor="card-cvv" className="mb-1.5 block text-sm font-medium text-slate-700">CVV</label>
-                            <input
-                              id="card-cvv"
-                              name="card_cvv"
-                              type="password"
-                              inputMode="numeric"
-                              autoComplete="off"
-                              maxLength={4}
-                              required
-                              disabled={processing}
-                              placeholder="123"
-                              className="box box-input"
-                              onChange={() => setPaymentNotice(null)}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-start gap-3">
-                        <MercadoPagoBrand showWordmark />
-                        <div>
-                          <h3 className="text-sm font-semibold text-slate-900">{activeMethod?.description}</h3>
-                          <p className="mt-1 text-sm leading-6 text-slate-600">
-                            Esta opción está en modo de prueba. No se realizará ningún cargo desde esta vista.
-                          </p>
-                        </div>
-                      </div>
-                    )}
+                  <h2 className="mt-4 text-lg font-semibold text-slate-900">Pagas en Mercado Pago</h2>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">
+                    Al continuar te llevamos a Mercado Pago. Ahí capturas tu tarjeta u otro medio de pago en Mercado Pago; FacturaPro no recibe ni guarda esos datos.
+                  </p>
+                  {plan.auto_renew ? (
+                    <p className="mt-3 text-sm leading-6 text-slate-600">
+                      La suscripción se paga con tarjeta y se renueva sola cada {formatPlanValidity(plan)}. Puedes desactivar la renovación hasta 7 días antes del vencimiento.
+                    </p>
+                  ) : (
+                    <p className="mt-3 text-sm leading-6 text-slate-600">
+                      Si pagas en OXXO o por transferencia SPEI, el paquete se activa cuando Mercado Pago confirme el pago; puede tardar.
+                    </p>
+                  )}
+                  <div className="mt-5 flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-4">
+                    <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" aria-hidden="true" />
+                    <p className="text-xs leading-5 text-slate-600">
+                      Tu plan se activa sólo cuando Mercado Pago nos confirma el pago, no al regresar a FacturaPro.
+                    </p>
                   </div>
                 </section>
 
@@ -335,16 +204,16 @@ function SubscriptionCheckoutContent() {
                   <div className="mb-6 rounded-xl border border-blue-100 bg-blue-50/70 p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h3 className="text-base font-bold text-slate-900">{plan.type} {plan.name}</h3>
-                        <p className="mt-0.5 text-sm font-medium text-blue-700">{plan.invoices}</p>
+                        <h3 className="text-base font-bold text-slate-900">{formatPlanKind(plan)} {plan.name}</h3>
+                        <p className="mt-0.5 text-sm font-medium text-blue-700">{formatPlanInvoices(plan)}</p>
                       </div>
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
                         <Check className="h-3 w-3" aria-hidden="true" />
-                        Anual
+                        {formatPlanValidity(plan)}
                       </span>
                     </div>
                     <p className="mt-3 border-t border-blue-100/80 pt-3 text-xs text-slate-500">
-                      Plan: {plan.type} · Vigencia: Anual
+                      Plan: {formatPlanKind(plan)} · Vigencia: {formatPlanValidity(plan)}
                     </p>
                   </div>
 
@@ -355,17 +224,17 @@ function SubscriptionCheckoutContent() {
                     </div>
                     <div className="flex items-center justify-between text-slate-600">
                       <dt>Facturas</dt>
-                      <dd className="font-medium text-slate-900">{plan.invoices}</dd>
+                      <dd className="font-medium text-slate-900">{formatPlanInvoices(plan)}</dd>
                     </div>
                     <div className="flex items-center justify-between text-slate-600">
                       <dt>Vigencia</dt>
-                      <dd className="font-medium text-slate-900">Anual</dd>
+                      <dd className="font-medium text-slate-900">{formatPlanValidity(plan)}</dd>
                     </div>
                   </dl>
 
                   <div className="mb-6 flex items-center justify-between">
                     <span className="text-base font-semibold text-slate-900">Total</span>
-                    <span className="text-2xl font-bold text-slate-900">${formatSubscriptionPrice(plan.price)} MXN</span>
+                    <span className="text-2xl font-bold text-slate-900">${formatSubscriptionPrice(plan.price)} {plan.currency}</span>
                   </div>
 
                   {paymentNotice && (
@@ -375,7 +244,8 @@ function SubscriptionCheckoutContent() {
                   )}
                   <button
                     type="submit"
-                    disabled={processing}
+                    disabled={processing || !canPurchase}
+                    aria-describedby={canPurchase ? undefined : roleNoteId}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#009EE3] px-6 py-3.5 text-base font-semibold text-white shadow-sm shadow-sky-500/25 transition-all hover:bg-[#0089C7] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#009EE3] focus-visible:ring-offset-2 active:bg-[#0077AE] disabled:cursor-not-allowed disabled:opacity-70"
                   >
                     {processing ? (
@@ -389,18 +259,24 @@ function SubscriptionCheckoutContent() {
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                         </svg>
-                        Procesando pago...
+                        Conectando con Mercado Pago...
                       </>
                     ) : (
                       <>
-                        {selectedMethod === "wallet" ? "Pagar con Mercado Pago" : "Pagar en línea"}
-                        <span aria-hidden="true">· ${formatSubscriptionPrice(plan.price)} MXN</span>
+                        Pagar con Mercado Pago
+                        <span aria-hidden="true">· ${formatSubscriptionPrice(plan.price)} {plan.currency}</span>
                       </>
                     )}
                   </button>
-                  <p role="note" className="mt-4 text-center text-xs leading-5 text-slate-500">
-                    Modo de prueba: no se enviarán datos ni se realizará ningún cargo.
-                  </p>
+                  {canPurchase ? (
+                    <p role="note" className="mt-4 text-center text-xs leading-5 text-slate-500">
+                      Te llevaremos a Mercado Pago para completar el pago.
+                    </p>
+                  ) : (
+                    <p id={roleNoteId} className="mt-4 text-center text-xs leading-5 text-slate-500">
+                      Sólo un usuario cliente de tu empresa puede contratar paquetes.
+                    </p>
+                  )}
                 </div>
               </aside>
             </div>

@@ -1,125 +1,233 @@
 "use client";
 
-import { Suspense } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { ArrowRight, Check, FileText } from "lucide-react";
+import { ArrowRight, Check, Clock, LoaderCircle, X } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
+import { formatSubscriptionPrice } from "@/src/data/subscriptionPlans";
 import {
-  formatSubscriptionPrice,
-  subscriptionPlans,
-} from "@/src/data/subscriptionPlans";
+  PENDING_CHECKOUT_KEY,
+  clearPendingCheckout,
+  getBillingMe,
+  readPendingCheckout,
+  type BillingOrder,
+} from "@/src/services/billing.services";
+
+/** Cada cuánto se consulta la orden y hasta cuándo. */
+const CONFIRMATION_POLL_MS = 3000;
+const CONFIRMATION_LIMIT_MS = 60000;
+
+type Confirmation =
+  | { phase: "confirming" }
+  | { phase: "paid"; order: BillingOrder }
+  | { phase: "failed" }
+  | { phase: "processing" };
+
+const noSubscription = () => () => undefined;
+
+/**
+ * La compra que salió a Mercado Pago desde esta pestaña (sessionStorage).
+ * En el servidor no hay ninguna.
+ */
+function usePendingOrderId(): number | null {
+  const raw = useSyncExternalStore(
+    noSubscription,
+    () => sessionStorage.getItem(PENDING_CHECKOUT_KEY),
+    () => null,
+  );
+
+  return useMemo(() => (raw === null ? null : (readPendingCheckout()?.order_id ?? null)), [raw]);
+}
+
+/**
+ * Regreso de Mercado Pago. Nunca da nada por pagado con los parámetros de la
+ * URL (status, collection_status…): sólo el webhook activa, y aquí se
+ * consulta la orden en GET /api/billing/me cada 3 s hasta 60 s.
+ */
+function useOrderConfirmation(orderId: number | null): Confirmation {
+  const [confirmation, setConfirmation] = useState<Confirmation>({ phase: "confirming" });
+
+  useEffect(() => {
+    if (orderId === null) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let elapsed = 0;
+
+    const check = async () => {
+      try {
+        const order = (await getBillingMe()).orders.find((item) => item.id === orderId);
+
+        if (order?.status === "paid") {
+          clearPendingCheckout();
+          if (active) setConfirmation({ phase: "paid", order });
+          return;
+        }
+
+        if (order?.status === "failed" || order?.status === "cancelled") {
+          clearPendingCheckout();
+          if (active) setConfirmation({ phase: "failed" });
+          return;
+        }
+      } catch {
+        // Un error de red no cambia nada: se vuelve a intentar.
+      }
+
+      if (!active) return;
+      if (elapsed >= CONFIRMATION_LIMIT_MS) {
+        setConfirmation({ phase: "processing" });
+        return;
+      }
+
+      elapsed += CONFIRMATION_POLL_MS;
+      timer = setTimeout(() => void check(), CONFIRMATION_POLL_MS);
+    };
+
+    void check();
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [orderId]);
+
+  return confirmation;
+}
+
+const iconBox = {
+  confirming: "border-blue-100 bg-blue-50 text-blue-600",
+  paid: "border-emerald-100 bg-emerald-50 text-emerald-600",
+  failed: "border-red-100 bg-red-50 text-red-600",
+  processing: "border-amber-100 bg-amber-50 text-amber-600",
+};
+
+function Links({ primary }: { primary: "dashboard" | "plans" }) {
+  const dashboard = (
+    <Link
+      href="/pages/dashboard"
+      className={
+        primary === "dashboard"
+          ? "flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          : "flex w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2"
+      }
+    >
+      Ir al panel principal
+      {primary === "dashboard" && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+    </Link>
+  );
+  const plans = (
+    <Link
+      href="/pages/subscriptions"
+      className={
+        primary === "plans"
+          ? "flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          : "flex w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2"
+      }
+    >
+      Ver mi plan
+      {primary === "plans" && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+    </Link>
+  );
+
+  return <div className="mt-6 space-y-2">{primary === "dashboard" ? <>{dashboard}{plans}</> : <>{plans}{dashboard}</>}</div>;
+}
+
+function Panel({
+  tone,
+  icon,
+  title,
+  live,
+  children,
+}: {
+  tone: keyof typeof iconBox;
+  icon: ReactNode;
+  title: string;
+  live?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      role={live ? "status" : undefined}
+      className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_12px_40px_-12px_rgba(15,23,42,0.08)] sm:p-7"
+    >
+      <header className="text-center">
+        <div aria-hidden="true" className={`mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border ${iconBox[tone]}`}>
+          {icon}
+        </div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
+      </header>
+      {children}
+    </section>
+  );
+}
 
 function SubscriptionSuccessContent() {
-  const searchParams = useSearchParams();
-  const planId = searchParams.get("plan");
-  const plan = subscriptionPlans.find((item) => item.id === planId);
+  const orderId = usePendingOrderId();
+  const confirmation = useOrderConfirmation(orderId);
 
-  if (!plan) {
+  if (confirmation.phase === "paid") {
+    const { order } = confirmation;
     return (
-      <section
-        role="alert"
-        className="rounded-2xl border border-amber-200 bg-white p-8 shadow-sm"
-      >
-        <h1 className="text-xl font-bold text-slate-900">
-          No se encontró el paquete
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          No pudimos recuperar los detalles de esta compra de prueba. Vuelve a
-          los paquetes para comenzar de nuevo.
+      <Panel tone="paid" icon={<Check className="h-6 w-6" strokeWidth={2.5} />} title="Pago confirmado">
+        <p className="mx-auto mt-2 max-w-md text-center text-sm leading-relaxed text-slate-500">
+          Mercado Pago confirmó tu pago y tu plan ya quedó registrado.
         </p>
-        <Link
-          href="/pages/subscriptions"
-          className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800"
-        >
-          Ver paquetes disponibles
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      </section>
+        <dl className="mt-5 space-y-2 rounded-xl border border-slate-100 bg-slate-50/80 p-4 text-sm">
+          <div className="flex items-center justify-between gap-4">
+            <dt className="text-slate-500">Paquete</dt>
+            <dd className="text-right font-semibold text-slate-900">{order.package ?? "—"}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <dt className="text-slate-500">Monto pagado</dt>
+            <dd className="text-right font-semibold text-slate-900">
+              ${formatSubscriptionPrice(order.amount)} {order.currency}
+            </dd>
+          </div>
+        </dl>
+        <Links primary="dashboard" />
+      </Panel>
+    );
+  }
+
+  if (confirmation.phase === "failed") {
+    return (
+      <Panel tone="failed" icon={<X className="h-6 w-6" />} title="El pago no se completó">
+        <p className="mx-auto mt-2 max-w-md text-center text-sm leading-relaxed text-slate-500">
+          Mercado Pago no aprobó el pago o se canceló, así que no activamos ningún plan. Puedes intentarlo de nuevo.
+        </p>
+        <Links primary="plans" />
+      </Panel>
+    );
+  }
+
+  // Va después de pagado y rechazado: al confirmar se borra la compra de la pestaña.
+  if (orderId === null) {
+    return (
+      <Panel tone="processing" icon={<Clock className="h-6 w-6" />} title="No encontramos una compra en curso">
+        <p className="mx-auto mt-2 max-w-md text-center text-sm leading-relaxed text-slate-500">
+          Si acabas de pagar, revisa tu plan: lo activamos en cuanto Mercado Pago nos confirma el pago.
+        </p>
+        <Links primary="plans" />
+      </Panel>
+    );
+  }
+
+  if (confirmation.phase === "processing") {
+    return (
+      <Panel tone="processing" icon={<Clock className="h-6 w-6" />} title="Tu pago está en proceso">
+        <p className="mx-auto mt-2 max-w-md text-center text-sm leading-relaxed text-slate-500">
+          Mercado Pago todavía no nos confirma el pago. Si pagaste en OXXO o por SPEI puede tardar días; activaremos tu plan en cuanto llegue la confirmación.
+        </p>
+        <Links primary="plans" />
+      </Panel>
     );
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_12px_40px_-12px_rgba(15,23,42,0.08)] sm:p-7">
-      <header className="mb-2 text-center">
-        <div
-          aria-hidden="true"
-          className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-emerald-100 bg-emerald-50 text-emerald-600"
-        >
-          <Check className="h-6 w-6" strokeWidth={2.5} />
-        </div>
-        <span className="mb-2 inline-flex rounded-full bg-blue-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-blue-700">
-          Confirmación de prueba
-        </span>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          ¡Flujo de compra completado!
-        </h1>
-        <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-slate-500">
-          Este checkout está en modo de prueba. El paquete no se activó y no se
-          realizó ningún cargo.
-        </p>
-      </header>
-
-      <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/70 px-3.5 py-2.5">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
-            <FileText className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <span className="text-sm font-medium text-slate-700">
-            Paquete seleccionado:
-          </span>
-        </div>
-        <span className="shrink-0 rounded-full border border-blue-100 bg-white px-3 py-1 text-xs font-bold text-blue-700 shadow-sm">
-          {plan.invoices}
-        </span>
-      </div>
-
-      <div className="mb-5 rounded-xl border border-slate-100 bg-slate-50/80 p-4">
-        <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          Resumen de la selección
-        </h2>
-        <dl className="space-y-2 text-sm">
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-slate-500">Paquete</dt>
-            <dd className="text-right font-semibold text-slate-900">
-              {plan.name}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-slate-500">Facturas incluidas</dt>
-            <dd className="text-right font-medium text-slate-800">
-              {plan.invoices}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-slate-500">Vigencia</dt>
-            <dd className="text-right font-medium text-slate-800">Anual</dd>
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-4 border-t border-slate-200/80 pt-2">
-            <dt className="font-semibold text-slate-700">Monto de prueba</dt>
-            <dd className="text-base font-bold text-slate-900">
-              ${formatSubscriptionPrice(plan.price)} MXN
-            </dd>
-          </div>
-        </dl>
-      </div>
-
-      <div className="space-y-2">
-        <Link
-          href="/pages/dashboard"
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-        >
-          Ir al panel principal
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
-        <Link
-          href="/pages/subscriptions"
-          className="flex w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2"
-        >
-          Volver a los paquetes
-        </Link>
-      </div>
-    </section>
+    <Panel tone="confirming" icon={<LoaderCircle className="h-6 w-6 animate-spin" />} title="Estamos confirmando tu pago" live>
+      <p className="mx-auto mt-2 max-w-md text-center text-sm leading-relaxed text-slate-500">
+        Esperamos la confirmación de Mercado Pago. Suele tardar unos segundos; no cierres esta ventana.
+      </p>
+    </Panel>
   );
 }
 
@@ -136,15 +244,7 @@ export default function SubscriptionSuccessPage() {
         }}
       >
         <div className="w-full max-w-[540px]">
-          <Suspense
-            fallback={
-              <p role="status" className="text-center text-sm text-slate-600">
-                Cargando confirmación...
-              </p>
-            }
-          >
-            <SubscriptionSuccessContent />
-          </Suspense>
+          <SubscriptionSuccessContent />
         </div>
       </main>
     </AppLayout>

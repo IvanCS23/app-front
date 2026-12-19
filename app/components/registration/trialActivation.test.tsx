@@ -20,7 +20,7 @@ vi.mock("@/app/components/layout/AppLayout", async () => {
   return { default: ({ children }: { children: ReactNode }) => <><Notices />{children}</> };
 });
 
-const BUTTON = "Activar prueba (3 facturas)";
+const BUTTON = "Activar prueba";
 const available = { active: false, status: "available", missing_requirements: [] as string[], total: 3, used: 0, remaining: 3, expires_at: null as string | null };
 const active = { ...available, active: true, status: "active", expires_at: "2027-01-15" };
 
@@ -68,6 +68,9 @@ beforeEach(() => {
     const call = `${init?.method ?? "GET"} ${url.replace(API_URL, "")}`;
     calls.push(call);
     if (call === "GET /api/billing/stamps") return json({ stamp_balance: {}, trial });
+    // Parte 2: /pages/subscriptions además lee el catálogo y el plan actual.
+    if (call === "GET /api/billing/packages") return json({ data: [] });
+    if (call === "GET /api/billing/me") return json({ balance: { unlimited: false, available: 0, subscription_ends_on: null, packages: [] }, subscription: null, orders: [] });
     if (call === "POST /api/billing/trial/activate") return activate();
     throw new Error(`Llamada inesperada: ${call}`);
   }));
@@ -79,6 +82,8 @@ afterEach(() => {
 });
 
 const posts = () => calls.filter((call) => call.startsWith("POST"));
+/** Lo que lee la prueba (y el saldo), sin el catálogo de paquetes. */
+const trialCalls = () => calls.filter((call) => call !== "GET /api/billing/packages");
 
 describe.each([
   ["el aviso del panel", "/pages/dashboard", () => <RegistrationNotices />],
@@ -101,7 +106,7 @@ describe.each([
 
     expect(await screen.findByRole("note")).toHaveTextContent("Te quedan 3 de 3 facturas de prueba (vence el 15/01/2027)");
     expect(posts()).toEqual(["POST /api/billing/trial/activate"]);
-    expect(calls.at(-1)).toBe("GET /api/billing/stamps");
+    expect(calls.slice(calls.indexOf("POST /api/billing/trial/activate") + 1)).toContain("GET /api/billing/stamps");
     await waitFor(() => expect(screen.queryByRole("button", { name: BUTTON })).not.toBeInTheDocument());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
@@ -137,7 +142,7 @@ describe.each([
     render(screenUnderTest());
 
     await user.click(await screen.findByRole("button", { name: BUTTON }));
-    await user.click(screen.getByRole("button", { name: "Activar prueba" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Activar prueba" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Todavía no puedes activar la prueba");
     await waitFor(() => expect(screen.getByRole("button", { name: BUTTON })).toBeDisabled());
@@ -153,7 +158,7 @@ describe.each([
     render(screenUnderTest());
 
     await user.click(await screen.findByRole("button", { name: BUTTON }));
-    await user.click(screen.getByRole("button", { name: "Activar prueba" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Activar prueba" }));
 
     expect(await screen.findByRole("note")).toHaveTextContent("Te quedan 3 de 3");
     expect(screen.queryByRole("button", { name: BUTTON })).not.toBeInTheDocument();
@@ -174,7 +179,7 @@ describe.each([
     render(screenUnderTest());
 
     await user.click(await screen.findByRole("button", { name: BUTTON }));
-    await user.click(screen.getByRole("button", { name: "Activar prueba" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Activar prueba" }));
 
     expect(await screen.findByRole("note")).toHaveTextContent("Te quedan 3 de 3");
     expect(posts()).toEqual(["POST /api/billing/trial/activate"]);
@@ -190,12 +195,13 @@ describe.each([
     expect(button).toHaveAccessibleDescription("Para activarla falta: que soporte vincule tu organización de facturación.");
   });
 
-  it("otro rol no la ve ni consulta el saldo", async () => {
+  it("otro rol no la ve; el saldo sólo se lee para el plan de la empresa en /pages/subscriptions", async () => {
     auth.user = client({ role: "accountant" });
     render(screenUnderTest());
 
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(calls).toEqual([]);
+    const forPlan = pathname === "/pages/subscriptions" ? ["GET /api/billing/me", "GET /api/billing/stamps"] : [];
+    expect([...trialCalls()].sort()).toEqual(forPlan);
     expect(screen.queryByRole("button", { name: BUTTON })).not.toBeInTheDocument();
   });
 });
@@ -205,4 +211,20 @@ it("en /pages/subscriptions el botón aparece una sola vez, no también en el av
   render(<SubscriptionsPage />);
 
   expect(await screen.findAllByRole("button", { name: BUTTON })).toHaveLength(1);
+});
+
+it("en /pages/subscriptions el saldo se lee una sola vez para el aviso, la prueba y el plan, también al activar", async () => {
+  const user = userEvent.setup();
+  navigation.pathname = "/pages/subscriptions";
+  render(<SubscriptionsPage />);
+
+  await user.click(await screen.findByRole("button", { name: BUTTON }));
+  await waitFor(() => expect(calls).toContain("GET /api/billing/me"));
+  const stamps = () => calls.filter((call) => call === "GET /api/billing/stamps");
+  expect(stamps()).toHaveLength(1);
+
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Activar prueba" }));
+
+  expect(await screen.findByRole("note")).toHaveTextContent("Te quedan 3 de 3");
+  expect(stamps()).toHaveLength(2);
 });
