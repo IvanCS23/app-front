@@ -42,7 +42,8 @@ describe("detalle comercial de factura", () => {
     const { container } = render(<InvoiceDetailPage />);
 
     expect(screen.getByRole("status")).toHaveAccessibleName("Cargando detalle comercial");
-    expect(await screen.findByRole("heading", { name: "FAC-00000003" })).toBeInTheDocument();
+    const title = await screen.findByRole("heading", { name: "Detalles de factura:" });
+    expect(title.nextElementSibling).toHaveTextContent("FAC-00000003");
     expect(screen.getByText("Comercializadora del Centro")).toBeInTheDocument();
     expect(screen.getByText("CCC010101AAA")).toBeInTheDocument();
     expect(screen.getByText("Servicio de consultoría")).toBeInTheDocument();
@@ -194,7 +195,7 @@ describe("detalle comercial de factura", () => {
     await user.click(await screen.findByRole("button", { name: "Simular acción fiscal" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("No fue posible actualizar el resumen ERP.");
-    expect(screen.getByRole("heading", { name: "FAC-00000003" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Detalles de factura:" }).nextElementSibling).toHaveTextContent("FAC-00000003");
   });
 
   it("muestra un error de acción con aria-live y conserva el detalle", async () => {

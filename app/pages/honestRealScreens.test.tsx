@@ -13,6 +13,7 @@ import * as productServices from "@/src/services/product.services";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/" }));
 vi.mock("@/app/components/layout/AppLayout", () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
+vi.mock("@/src/hooks/useAuth", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("@/src/services/invoice.services", () => ({ getInvoices: vi.fn() }));
 vi.mock("@/src/services/users", () => ({ getUsers: vi.fn() }));
 vi.mock("@/src/services/client.services", async (importOriginal) => ({
@@ -29,7 +30,7 @@ vi.mock("@/src/services/product.services", async (importOriginal) => ({
 
 /**
  * Fase 6.24: las pantallas reales no afirman lo que no saben. Contador de
- * facturas reales, aviso de datos de ejemplo en el Dashboard, "Ver cliente"
+ * facturas reales, Dashboard sin indicadores de ejemplo, "Ver cliente"
  * informativo y sin columna "Unidad" duplicada en Productos.
  */
 beforeEach(() => {
@@ -85,9 +86,10 @@ describe("datos honestos en pantallas reales", () => {
     expect(within(row).getAllByText("H87")).toHaveLength(1);
   });
 
-  it("Dashboard: avisa que sus indicadores son datos de ejemplo", () => {
-    render(<DashboardFacturaPro />);
+  it("Dashboard: sólo ofrece accesos, sin importes ni porcentajes inventados", () => {
+    const { container } = render(<DashboardFacturaPro />);
 
-    expect(screen.getByRole("note", { name: "Datos de ejemplo" })).toHaveTextContent("todavía no se calculan con tus facturas");
+    expect(screen.getByRole("heading", { name: "Centro de Operaciones" })).toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/\$\s?\d|\d\s?%/);
   });
 });

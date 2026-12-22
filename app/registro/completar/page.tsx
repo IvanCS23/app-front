@@ -127,7 +127,7 @@ export default function CompletarRegistroPage() {
         <div className="space-y-4">
           {ready && (
             <p className="flex items-center gap-2 text-sm text-emerald-700">
-              <CheckCircle className="h-4 w-4" aria-hidden="true" /> Tu cuenta está lista para facturar en modo prueba.
+              <CheckCircle className="h-4 w-4" aria-hidden="true" /> Tu alta de facturación está lista.
             </p>
           )}
           <Link

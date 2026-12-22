@@ -1,5 +1,6 @@
 import { PASSWORD_MIN_LENGTH } from "@/src/lib/passwordRules";
 import type { PacSetupState } from "@/src/services/auth.services";
+import type { TrialRequirement } from "@/src/services/registration.services";
 
 /**
  * Registro de clientes: ayuda de UX con las mismas reglas y textos que
@@ -70,6 +71,21 @@ export function pacSetupNotice(state: PacSetupState | null | undefined, emailVer
       : "Tu organización de facturación se creará en cuanto verifiques tu correo. Revisa tu bandeja de entrada.",
     canRetry: false,
   };
+}
+
+const TRIAL_REQUIREMENTS: Record<TrialRequirement, string> = {
+  email_verified: "confirmar tu correo",
+  fiscal_data: "completar tus datos fiscales",
+  pac_setup: "terminar tu alta de facturación",
+  pac_organization: "que soporte vincule tu organización de facturación",
+};
+
+/** Por qué no se puede activar la prueba todavía; null si ya se puede. */
+export function trialMissingMessage(missing: TrialRequirement[]): string | null {
+  if (missing.length === 0) return null;
+
+  const steps = new Intl.ListFormat("es", { type: "conjunction" }).format(missing.map((requirement) => TRIAL_REQUIREMENTS[requirement]));
+  return `Para activarla falta: ${steps}.`;
 }
 
 export interface EmailRegistrationInput extends RegistrantInput {
