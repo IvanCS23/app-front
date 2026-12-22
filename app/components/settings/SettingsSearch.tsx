@@ -16,7 +16,7 @@ export default function SettingsSearch({ value, onChange }: SettingsSearchProps)
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Buscar configuración..."
-        className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-10 text-[13px] text-slate-700 placeholder:text-slate-400 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 hover:border-slate-300"
+        className="box box-input-icon w-full text-black"
       />
       {value && (
         <button

@@ -23,6 +23,7 @@ import {
 } from "@/src/data/dashboardTip";
 import { navState } from "@/src/data/screenStatus";
 import { getDailyTip } from "@/src/services/library.services";
+import { getCompanyFiscal } from "@/src/services/company.services";
 import type { LibraryTip } from "@/src/types/library";
 
 type OperationCardProps = {
@@ -90,9 +91,11 @@ export default function DashboardFacturaPro() {
     () => true,
   );
   const canShowTip = !loading && Boolean(user) && Boolean(getToken()) && !isTipDismissed;
+  const canLoadCompany = !loading && Boolean(user) && Boolean(getToken());
   // FAC-26: el tip del día lo elige el backend; sin tips publicados (o si
   // falla la carga) no se muestra el aviso.
   const [dailyTip, setDailyTip] = useState<LibraryTip | null>(null);
+  const [registeredLegalName, setRegisteredLegalName] = useState<string | null>(null);
 
   useEffect(() => {
     if (!canShowTip) return;
@@ -108,6 +111,23 @@ export default function DashboardFacturaPro() {
       active = false;
     };
   }, [canShowTip]);
+
+  useEffect(() => {
+    if (!canLoadCompany) return;
+
+    let active = true;
+    getCompanyFiscal()
+      .then((fiscal) => {
+        if (!active) return;
+        const legalName = fiscal.legal_name?.trim() || fiscal.organization?.legal_name?.trim() || null;
+        setRegisteredLegalName(legalName);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, [canLoadCompany]);
 
   const isTipOpen = canShowTip && dailyTip !== null;
 
@@ -157,7 +177,10 @@ export default function DashboardFacturaPro() {
             <OperationCard
               icon={<Store className="h-6 w-6" />}
               title="Registrar negocio"
-              description="Configura los datos fiscales, razón social, RFC y logotipo de tu empresa."
+              description={
+                registeredLegalName ??
+                "Configura los datos fiscales, razón social, RFC y logotipo de tu empresa."
+              }
               href="/pages/settings/fiscal"
             />
             <OperationCard

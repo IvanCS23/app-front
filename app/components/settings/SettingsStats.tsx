@@ -31,7 +31,7 @@ type StatCardProps = {
 
 function StatCard({ title, value, badge, badgeColor, icon, iconBg, isLoading }: StatCardProps) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow">
       <div className="mb-5 flex items-start justify-between">
         <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${iconBg}`}>
           {icon}

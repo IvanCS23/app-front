@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AlertTriangle, Eye, EyeOff, FileKey, Loader2, ShieldCheck, Upload } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
+import BackLink from "@/app/components/ui/BackLink";
 import ComingSoon from "@/app/components/ui/ComingSoon";
 import Toast, { type ToastData } from "@/app/components/ui/Toast";
 import { CompanyApiError, getCompanyFiscal, uploadCompanyCsd } from "@/src/services/company.services";
@@ -23,6 +25,7 @@ function formatDate(value: string | null): string {
 }
 
 export default function SellosPage() {
+  const router = useRouter();
   const [data, setData] = useState<CompanyFiscal | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [files, setFiles] = useState<Record<FileField, File | null>>({ cer: null, key: null });
@@ -95,12 +98,15 @@ export default function SellosPage() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen rounded-lg bg-[#F8FAFC] p-3 text-[#0F172A]">
-        <div className="mb-6">
-          <h1 className="text-2xl font-extrabold sm:text-3xl">Certificados y Sellos Digitales</h1>
-          <p className="text-[#64748B]">
-            El Certificado de Sello Digital (CSD) del SAT con el que Facturapi sella las facturas de la empresa.
-          </p>
+      <div className="min-h-screen rounded-lg bg-[#F8FAFC] text-[#0F172A]">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-extrabold sm:text-3xl">Certificados y Sellos Digitales</h1>
+            <p className="text-[#64748B] mt-1">
+              El Certificado de Sello Digital (CSD) del SAT con el que Facturapi sella las facturas de la empresa.
+            </p>
+          </div>
+          <BackLink label="Volver" onClick={() => router.back()} />
         </div>
 
         {loadError && (
@@ -174,12 +180,12 @@ export default function SellosPage() {
                   <fieldset disabled={!canUpload || uploading} className="space-y-4">
                     <div>
                       <label htmlFor="csd-cer" className="mb-2 block text-sm font-bold uppercase tracking-wide text-[#475569]">Certificado (.cer)</label>
-                      <input id="csd-cer" type="file" accept=".cer" onChange={pickFile("cer", ".cer")} className="block w-full text-sm" />
+                      <input id="csd-cer" type="file" accept=".cer" onChange={pickFile("cer", ".cer")} className="block w-full text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-semibold file:text-blue-600 hover:file:bg-blue-100" />
                       {errors.cer && <p className="mt-1 text-sm text-red-600">{errors.cer}</p>}
                     </div>
                     <div>
                       <label htmlFor="csd-key" className="mb-2 block text-sm font-bold uppercase tracking-wide text-[#475569]">Llave privada (.key)</label>
-                      <input id="csd-key" type="file" accept=".key" onChange={pickFile("key", ".key")} className="block w-full text-sm" />
+                      <input id="csd-key" type="file" accept=".key" onChange={pickFile("key", ".key")} className="block w-full text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-semibold file:text-blue-600 hover:file:bg-blue-100" />
                       {errors.key && <p className="mt-1 text-sm text-red-600">{errors.key}</p>}
                     </div>
                     <div>
@@ -216,7 +222,7 @@ export default function SellosPage() {
                     <button
                       type="submit"
                       disabled={!canUpload || uploading}
-                      className="flex items-center gap-2 rounded-lg bg-blue-500 px-5 py-2 font-semibold text-white shadow-lg shadow-blue-500/30 transition-colors hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="flex items-center gap-2 rounded-lg bg-blue-500 px-5 py-2 font-semibold text-white transition-colors hover:bg-blue-600"
                     >
                       {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                       {uploading ? "Enviando a Facturapi…" : "Subir CSD"}
@@ -232,8 +238,8 @@ export default function SellosPage() {
                 note="Todavía no se carga la e.firma: el timbrado sólo necesita el CSD. Los archivos de la FIEL no se piden ni se guardan."
               >
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <input type="file" aria-label="Certificado de la FIEL" className="text-sm" />
-                  <input type="file" aria-label="Llave de la FIEL" className="text-sm" />
+                  <input type="file" aria-label="Certificado de la FIEL" className="text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-semibold file:text-blue-600 hover:file:bg-blue-100" />
+                  <input type="file" aria-label="Llave de la FIEL" className="text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-semibold file:text-blue-600 hover:file:bg-blue-100" />
                   <input type="password" aria-label="Contraseña de la FIEL" className="box box-input" />
                 </div>
               </ComingSoon>

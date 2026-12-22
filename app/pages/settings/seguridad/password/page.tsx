@@ -1,7 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { KeyRound } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
+import BackLink from "@/app/components/ui/BackLink";
 import ChangePasswordForm from "@/app/components/auth/ChangePasswordForm";
 import { useAuth } from "@/src/hooks/useAuth";
 
@@ -11,15 +13,19 @@ import { useAuth } from "@/src/hooks/useAuth";
  * navegador sigue con el token nuevo y las demás se cierran.
  */
 export default function SecurityPasswordPage() {
+  const router = useRouter();
   const { user } = useAuth();
 
   return (
     <AppLayout>
-      <div className="min-h-screen rounded-lg bg-[#F8FAFC] p-3 text-[#0F172A]">
-        <div className="mb-6">
-          <h1 className="text-2xl font-extrabold sm:text-3xl">Contraseña</h1>
-          <p className="text-[#64748B]">Cambia la contraseña con la que entras a FacturaPro.</p>
-        </div>
+      <div className="min-h-screen rounded-lg bg-[#F8FAFC] text-[#0F172A]">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-extrabold sm:text-3xl">Contraseña</h1>
+            <p className="text-[#64748B] mt-1">Cambia la contraseña con la que entras a FactuNova.</p>
+          </div>
+          <BackLink label="Volver" onClick={() => router.back()} />
+         </div>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(260px,.6fr)]">
           <section aria-labelledby="password-title" className="max-w-xl rounded-2xl border border-[#E2E8F0] bg-white p-5">

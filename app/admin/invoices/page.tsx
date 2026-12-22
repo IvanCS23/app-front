@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import { useOpenAdminSidebar } from "@/app/admin/AdminSidebarContext";
 import Navbar from "@/app/components/layout/Navbar";
+import BackLink from "@/app/components/ui/BackLink";
 import {
   AlertTriangle,
   ArrowDownToLine,
@@ -201,6 +203,7 @@ const formatMoney = (value: number, currency: "MXN" | "USD") =>
   }).format(value);
 
 export default function AdminInvoicesPage() {
+  const router = useRouter();
   const openAdminSidebar = useOpenAdminSidebar();
   const [invoices, setInvoices] = useState<DemoInvoice[]>(demoInvoices);
   const [search, setSearch] = useState("");
@@ -449,7 +452,7 @@ export default function AdminInvoicesPage() {
 
       <main className="min-w-0 space-y-6 px-4 py-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               Facturación y comprobantes emitidos
@@ -460,11 +463,12 @@ export default function AdminInvoicesPage() {
             </p>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end lg:shrink-0">
+            <BackLink label="Volver" onClick={() => router.back()} />
             <button
               type="button"
               onClick={exportReport}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border-2 border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="app-button-secondary"
             >
               <ArrowDownToLine className="h-4 w-4" aria-hidden="true" />
               Exportar reporte (CSV/Excel)
@@ -475,7 +479,7 @@ export default function AdminInvoicesPage() {
                 // TODO: navegar a la ruta de nueva factura
                 // router.push(`${INVOICES_ROUTE}/new`);
               }}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800"
+              className="app-button-primary"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               Nueva factura

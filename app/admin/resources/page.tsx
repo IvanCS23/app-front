@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import {
   AlertTriangle,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { useOpenAdminSidebar } from "@/app/admin/AdminSidebarContext";
 import Navbar from "@/app/components/layout/Navbar";
+import BackLink from "@/app/components/ui/BackLink";
 import {
   createPlatformResource,
   deletePlatformResource,
@@ -120,6 +122,7 @@ function messageOf(reason: unknown, fallback: string): string {
 }
 
 export default function AdminResourcesPage() {
+  const router = useRouter();
   const openAdminSidebar = useOpenAdminSidebar();
   const [resources, setResources] = useState<Resource[] | null>(null);
   const [listError, setListError] = useState<string | null>(null);
@@ -280,29 +283,32 @@ export default function AdminResourcesPage() {
           isAdminLayout
         />
 
-        <main className="mx-auto min-h-screen max-w-6xl space-y-6 p-4 sm:p-6">
-          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-            <header className="flex flex-col gap-4 border-b border-slate-200 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-                  Recursos
-                </h1>
-                <p className="mt-0.5 text-sm text-slate-500">
-                  Administra las guías e información útil que tendrán disponibles
-                  tus clientes.
-                </p>
-              </div>
+        <main className="mx-auto min-h-screen max-w-6xl space-y-6 p-4 sm:p-3">
+          <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+                Recursos
+              </h1>
+              <p className="mt-0.5 text-sm text-slate-500">
+                Administra las guías e información útil que tendrán disponibles
+                tus clientes.
+              </p>
+            </div>
 
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+              <BackLink label="Volver" onClick={() => router.back()} />
               <button
                 type="button"
                 onClick={openCreate}
-                className="inline-flex justify-center gap-1 rounded-lg bg-[#2563eb] px-4 py-2 font-bold text-white transition-colors hover:bg-[#1d4ed8]"
+                className="app-button-primary"
               >
                 <Plus className="h-6 w-6" aria-hidden="true" />
                 Registrar
               </button>
-            </header>
+            </div>
+          </header>
 
+          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>

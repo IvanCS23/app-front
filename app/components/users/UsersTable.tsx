@@ -59,8 +59,8 @@ export default function UsersTable({
   canManage,
 }: UsersTableProps) {
   return (
-    <div className="app-table-wrap">
-      <table className="app-table w-full text-sm">
+    <div className="app-table-wrap overflow-x-auto" tabIndex={0} aria-label="Tabla de usuarios">
+      <table className="app-table min-w-[800px] w-full text-sm">
         <thead>
           <tr>
             <th>Nombre</th>
