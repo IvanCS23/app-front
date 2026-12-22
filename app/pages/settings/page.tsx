@@ -61,7 +61,7 @@ export default function SettingsPage() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen rounded-lg bg-slate-50 p-3">
+      <div className="min-h-screen rounded-lg bg-slate-50">
         <SettingsHeader />
         <SettingsStats />
         <SettingsSearch value={search} onChange={setSearch} />

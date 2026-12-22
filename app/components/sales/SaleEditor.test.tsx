@@ -47,11 +47,33 @@ beforeEach(() => {
 });
 
 describe("nueva venta", () => {
+  it("abre el modal completo de cliente y simula el guardado", async () => {
+    render(<SaleEditor />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Agregar cliente" }));
+    expect(screen.getByRole("dialog", { name: "Agregar Nuevo Cliente" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Nombre / Razón Social:")).toBeInTheDocument();
+    expect(screen.getByLabelText("RFC:")).toBeInTheDocument();
+    expect(screen.getByLabelText("E-Mail opcional No.1:")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Nombre / Razón Social:"), { target: { value: "Cliente de prueba" } });
+    fireEvent.change(screen.getByLabelText("RFC:"), { target: { value: "XAXX010101000" } });
+    fireEvent.change(screen.getByLabelText("C.P.:"), { target: { value: "01000" } });
+    fireEvent.change(screen.getByLabelText("Régimen fiscal:"), { target: { value: "616" } });
+    fireEvent.change(screen.getByLabelText("Uso de la factura:"), { target: { value: "S01" } });
+    fireEvent.change(screen.getByLabelText("E-Mail:"), { target: { value: "cliente@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar Cliente" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByLabelText("Cliente")).toHaveValue("Cliente de prueba · XAXX010101000");
+  });
+
   it("crea el borrador con cliente y pago, y redirige a la venta", async () => {
     vi.mocked(sales.createSale).mockResolvedValue(saleFixture({ id: 31 }));
     render(<SaleEditor />);
 
-    fireEvent.change(await screen.findByLabelText("Cliente"), { target: { value: "3" } });
+    fireEvent.change(await screen.findByLabelText("Cliente"), { target: { value: "Dunder" } });
+    fireEvent.click(screen.getByRole("button", { name: /Dunder Mifflin/ }));
     fireEvent.change(screen.getByLabelText("Forma de pago"), { target: { value: "03" } });
     fireEvent.change(screen.getByLabelText("Método de pago"), { target: { value: "PUE" } });
     fireEvent.click(screen.getByRole("button", { name: /Crear venta/ }));
@@ -63,7 +85,8 @@ describe("nueva venta", () => {
   it("avisa antes de enviar si la forma y el método son incompatibles", async () => {
     render(<SaleEditor />);
 
-    fireEvent.change(await screen.findByLabelText("Cliente"), { target: { value: "3" } });
+    fireEvent.change(await screen.findByLabelText("Cliente"), { target: { value: "ABC101010111" } });
+    fireEvent.click(screen.getByRole("button", { name: /Dunder Mifflin/ }));
     fireEvent.change(screen.getByLabelText("Forma de pago"), { target: { value: "99" } });
     fireEvent.change(screen.getByLabelText("Método de pago"), { target: { value: "PUE" } });
 
@@ -159,7 +182,7 @@ describe("venta existente", () => {
     expect(screen.getByLabelText("Precio unitario")).toHaveValue(100);
     expect(screen.getByLabelText("Impuesto")).toHaveValue("1");
     fireEvent.change(screen.getByLabelText("Cantidad"), { target: { value: "2" } });
-    fireEvent.click(screen.getByRole("button", { name: /Agregar/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Agregar" }));
 
     await waitFor(() => expect(sales.addSaleItem).toHaveBeenCalledWith(7, { product_id: 14, quantity: 2, unit_price: 100, tax_rate_id: 1 }));
     expect(sales.getSale).toHaveBeenCalledTimes(2);

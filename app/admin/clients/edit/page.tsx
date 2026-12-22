@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useOpenAdminSidebar } from "@/app/admin/AdminSidebarContext";
 import Navbar from "@/app/components/layout/Navbar";
 import {
   AlertTriangle,
-  ArrowLeft,
   BadgeCheck,
   Building2,
   CalendarDays,
@@ -33,6 +33,8 @@ import {
   X,
 } from "lucide-react";
 
+import BackLink from "@/app/components/ui/BackLink";
+
 const iconInputClass =
   "h-10 w-full rounded-lg border-2 border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-blue-500 hover:bg-slate-50";
 const labelClass = "mb-1.5 block text-xs font-semibold text-slate-700";
@@ -43,6 +45,7 @@ const sectionHeaderClass =
   "flex items-center gap-3 border-b border-slate-100 bg-slate-50/60 px-5 py-4";
 
 export default function AdminClientEditPage() {
+  const router = useRouter();
   const openAdminSidebar = useOpenAdminSidebar();
   const [activeTab, setActiveTab] = useState("fiscal");
   const [active, setActive] = useState(true);
@@ -92,25 +95,13 @@ const tabs: Tab[] = [
       <main className="min-w-0 space-y-5 px-4 py-3 pb-28 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="min-w-0 space-y-2">
-            <nav aria-label="Ruta de navegacion" className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              <a href="/admin/clients/catalog" className="inline-flex items-center gap-1.5 transition hover:text-blue-700">
-                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                Catalogo de Clientes
-              </a>
-              <span aria-hidden="true" className="text-slate-300">/</span>
-              <span>Editar Cliente</span>
-              <span aria-hidden="true" className="text-slate-300">/</span>
-              <span className="rounded bg-blue-50 px-2 py-0.5 font-mono text-[10px] text-blue-700">CLI-00892</span>
-            </nav>
+            
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               Editar Informacion del Cliente
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <a href="/admin/clients/catalog" className="inline-flex items-center justify-center gap-2 rounded-lg border-2 border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Volver al catalogo
-            </a>
+            <BackLink label="Volver" onClick={() => router.back()} />
             <button type="button" onClick={() => window.print()} className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-200">
               <Printer className="h-4 w-4" aria-hidden="true" />
               Imprimir ficha

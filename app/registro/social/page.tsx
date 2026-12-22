@@ -6,7 +6,7 @@ import SocialSignupScreen from "./SocialSignupScreen";
  * sessionStorage de la pestaña; la pantalla no se indexa ni manda Referer.
  */
 export const metadata: Metadata = {
-  title: "Crear cuenta · FacturaPro",
+  title: "Crear cuenta · FactuNova",
   referrer: "no-referrer",
   robots: { index: false, follow: false },
 };

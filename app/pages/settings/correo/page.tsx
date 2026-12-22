@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2, Mail } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
+import BackLink from "@/app/components/ui/BackLink";
 import Toast, { type ToastData } from "@/app/components/ui/Toast";
 import { getCompanyEmailSettings, updateCompanyEmailSettings } from "@/src/services/company.services";
 import type { CompanyEmailSettings } from "@/src/types/company";
@@ -13,6 +15,7 @@ import type { CompanyEmailSettings } from "@/src/types/company";
  * y se ve el uso del límite diario. El envío manual está en cada factura.
  */
 export default function EmailSettingsPage() {
+  const router = useRouter();
   const [data, setData] = useState<CompanyEmailSettings | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -40,10 +43,13 @@ export default function EmailSettingsPage() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen rounded-lg bg-[#F8FAFC] p-3 text-[#0F172A]">
-        <div className="mb-6">
-          <h1 className="text-2xl font-extrabold sm:text-3xl">Correo</h1>
-          <p className="text-[#64748B]">Envío de las facturas timbradas a tus clientes. Facturapi envía el XML y el PDF del CFDI.</p>
+      <div className="min-h-screen rounded-lg bg-[#F8FAFC] text-[#0F172A]">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-extrabold sm:text-3xl">Correo</h1>
+            <p className="text-[#64748B]">Envío de las facturas timbradas a tus clientes. Facturapi envía el XML y el PDF del CFDI.</p>
+          </div>
+          <BackLink label="Volver" onClick={() => router.back()} />
         </div>
 
         {loadError && (

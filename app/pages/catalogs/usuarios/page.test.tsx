@@ -54,6 +54,15 @@ function signedInAs(role: string) {
 describe("Usuarios: acciones sólo para administradores (Fase 6.27b)", () => {
   beforeEach(() => vi.mocked(useAuth).mockReset());
 
+  it("renderiza la tabla dentro de un contenedor desplazable", () => {
+    signedInAs("admin");
+    const { container } = render(<UsuariosPage />);
+
+    const table = container.querySelector("table");
+    expect(table).toHaveClass("min-w-[800px]");
+    expect(table?.parentElement).toHaveClass("overflow-x-auto");
+  });
+
   it("un Admin ve crear, editar, seguridad y desactivar", () => {
     signedInAs("admin");
     render(<UsuariosPage />);
