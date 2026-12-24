@@ -169,6 +169,24 @@ aside ::-webkit-scrollbar-thumb:hover {
   opacity: 0.6;
 }
 
+.box-login-admin {
+  border-color: rgb(255 255 255 / 15%);
+  background-color: rgb(255 255 255 / 10%);
+  color: #fff;
+}
+
+.box-login-admin::placeholder {
+  color: rgb(255 255 255 / 50%);
+}
+
+.box-login-admin:focus {
+  border-color: #20A67A;
+}
+
+.box-login-admin:hover:not(:focus):not(:disabled) {
+  background-color: rgb(255 255 255 / 15%);
+}
+
 .box-login-password {
   padding-right: 2.25rem;
 }

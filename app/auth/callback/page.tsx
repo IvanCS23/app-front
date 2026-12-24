@@ -8,7 +8,7 @@ import SocialCallbackScreen from "./SocialCallbackScreen";
  * de terceros.
  */
 export const metadata: Metadata = {
-  title: "Iniciando sesión · FacturaPro",
+  title: "Iniciando sesión · FactNova",
   referrer: "no-referrer",
   robots: { index: false, follow: false },
 };

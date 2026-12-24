@@ -20,7 +20,7 @@ import {
   paymentFormOptions,
   paymentMethodOptions,
 } from "@/src/lib/sale";
-import { getClients, type Client } from "@/src/services/client.services";
+import { createClient, getClients, type Client } from "@/src/services/client.services";
 import { getProducts, type Product } from "@/src/services/product.services";
 import {
   addSaleItem,
@@ -315,10 +315,7 @@ export default function SaleEditor({ saleId }: { saleId?: number }) {
     }
 
     setSavingClient(true);
-    await new Promise((resolve) => window.setTimeout(resolve, 300));
-    const nextId = Math.max(0, ...clients.map((client) => client.id ?? 0)) + 1;
-    const simulatedClient: Client = {
-      id: nextId,
+    const clientData: Client = {
       name: newClientName.trim(),
       rfc: newClientRfc.trim().toUpperCase(),
       email: newClientEmail.trim(),
@@ -336,12 +333,27 @@ export default function SaleEditor({ saleId }: { saleId?: number }) {
       estado: newClientState,
       pais: newClientCountry,
     };
-    setClients((current) => [...current, simulatedClient]);
-    setHeader({ ...header, clientId: String(nextId) });
-    setClientSearch(`${simulatedClient.name} · ${simulatedClient.rfc}`);
-    setToast({ type: "success", message: "Cliente agregado correctamente." });
-    setSavingClient(false);
-    closeClientModal();
+
+    try {
+      const savedClient = await createClient(clientData);
+
+      if (!savedClient.id) {
+        throw new Error("El servidor no devolvió el cliente creado.");
+      }
+
+      setClients((current) => [...current, savedClient]);
+      setHeader({ ...header, clientId: String(savedClient.id) });
+      setClientSearch(`${savedClient.name} · ${savedClient.rfc}`);
+      setToast({ type: "success", message: "Cliente agregado correctamente." });
+      closeClientModal();
+    } catch (error) {
+      setToast({
+        type: "error",
+        message: errorMessage(error, "No fue posible guardar el cliente."),
+      });
+    } finally {
+      setSavingClient(false);
+    }
   };
 
   const headerPayload = () => ({

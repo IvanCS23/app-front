@@ -67,6 +67,7 @@ export const menuGroups: MenuGroup[] = [
         icon: <ClipboardList className="h-5 w-5" />,
         href: "/pages/sales",
       },
+      /*
       {
         id: "cotizaciones",
         label: "Cotizaciones",
@@ -77,12 +78,13 @@ export const menuGroups: MenuGroup[] = [
           { label: "Mis Cotizaciones", href: "/cotizaciones/mis-cotizaciones" },
         ],
       },
+      */
       {
         id: "facturas",
         label: "Facturas",
         icon: <Receipt className="h-5 w-5" />,
         subMenu: [
-          { label: "Agregar Addenda", href: "/pages/invoices/addenda" },
+         /* { label: "Agregar Addenda", href: "/pages/invoices/addenda" },*/
           { label: "Carga XML", href: "/pages/invoices/xml" },
           { label: "Centro de facturas", href: "/pages/invoices/center" },
           { label: "Consultar", href: "/pages/invoices/consult" },
@@ -91,12 +93,14 @@ export const menuGroups: MenuGroup[] = [
           { label: "Recuperación", href: "/pages/invoices/recovery" },
         ],
       },
+      /*
       {
         id: "cobranza",
         label: "Cobranza",
         icon: <DollarSign className="h-5 w-5" />,
         href: "/pages/accounts/cobranza",
       },
+      */
     ],
   },
   {
@@ -108,6 +112,7 @@ export const menuGroups: MenuGroup[] = [
         icon: <Users className="h-5 w-5" />,
         href: "/pages/catalogs/clients",
       },
+      /*
       {
         id: "prospectos",
         label: "Prospectos",
@@ -120,6 +125,7 @@ export const menuGroups: MenuGroup[] = [
         icon: <Building2 className="h-5 w-5" />,
         href: "/pages/catalogs/proveedores",
       },
+      */
     ],
   },
   {
@@ -131,6 +137,7 @@ export const menuGroups: MenuGroup[] = [
         icon: <Package className="h-5 w-5" />,
         href: "/pages/catalogs/products",
       },
+      /*
       {
         id: "servicios",
         label: "Servicios",
@@ -143,6 +150,7 @@ export const menuGroups: MenuGroup[] = [
         icon: <Percent className="h-5 w-5" />,
         href: "/pages/catalogs/impuestos",
       },
+      */
     ],
   },
   {
@@ -177,12 +185,14 @@ export const menuGroups: MenuGroup[] = [
         icon: <UserCircle className="h-5 w-5" />,
         href: "/pages/catalogs/employee",
       },
+      /*
       {
         id: "nomina",
         label: "Nómina",
         icon: <Banknote className="h-5 w-5" />,
         href: "/pages/catalogs/nomina",
       },
+      */
       {
         id: "usuarios",
         label: "Usuarios",

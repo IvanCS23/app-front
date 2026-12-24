@@ -133,14 +133,9 @@ export default function DashboardFacturaPro() {
 
   return (
     <AppLayout>
-      <main
-        className="-m-6 min-h-[calc(100vh-70px)] px-5 py-6 sm:px-8"
-        style={{
-          backgroundColor: "#F8F9FF",
-          backgroundImage:
-            "linear-gradient(rgba(0,74,198,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(0,74,198,0.035) 1px, transparent 1px)",
-          backgroundSize: "32px 32px",
-        }}
+      <div
+        className="min-h-[calc(100vh-70px)] bg-[#F8FAFC] rounded-xl px-5 sm:px-8"
+        
       >
         <div className="mx-auto flex w-full max-w-4xl flex-col items-center justify-start pt-4 sm:pt-6 lg:pt-2">
           <div className="mb-3 flex w-full flex-col items-center text-center">
@@ -197,7 +192,7 @@ export default function DashboardFacturaPro() {
             />
           </div>
         </div>
-      </main>
+      </div>
       {isTipOpen && (
         <aside
           role="status"

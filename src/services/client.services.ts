@@ -99,7 +99,8 @@ export async function createClient(clientData: Client): Promise<Client> {
     throw new Error(translateApiMessage(firstError, res.status));
   }
 
-  return res.json();
+  const response = await res.json();
+  return (response.data ?? response) as Client;
 }
 
 /**

@@ -8,7 +8,7 @@ import ResetPasswordScreen from "./ResetPasswordScreen";
  * de terceros.
  */
 export const metadata: Metadata = {
-  title: "Restablecer contraseña · FacturaPro",
+  title: "Restablecer contraseña · FactNova",
   referrer: "no-referrer",
   robots: { index: false, follow: false },
 };

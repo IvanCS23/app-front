@@ -13,7 +13,10 @@ const navigation = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => navigation, usePathname: () => "/pages/sales" }));
 vi.mock("@/app/components/layout/AppLayout", () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
-vi.mock("@/src/services/client.services", () => ({ getClients: vi.fn() }));
+vi.mock("@/src/services/client.services", () => ({
+  getClients: vi.fn(),
+  createClient: vi.fn(),
+}));
 vi.mock("@/src/services/product.services", () => ({ getProducts: vi.fn() }));
 vi.mock("@/src/services/sat.services", () => ({ getSatCatalogs: vi.fn() }));
 vi.mock("@/src/services/sale.services", async (importOriginal) => {
@@ -47,7 +50,16 @@ beforeEach(() => {
 });
 
 describe("nueva venta", () => {
-  it("abre el modal completo de cliente y simula el guardado", async () => {
+  it("abre el modal completo de cliente y lo guarda en la base de datos", async () => {
+    vi.mocked(clients.createClient).mockResolvedValue({
+      id: 9,
+      name: "Cliente de prueba",
+      rfc: "XAXX010101000",
+      email: "cliente@example.com",
+      codigo_postal: "01000",
+      regimen_fiscal: "616",
+      uso_cfdi: "S01",
+    });
     render(<SaleEditor />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Agregar cliente" }));
@@ -66,6 +78,14 @@ describe("nueva venta", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByLabelText("Cliente")).toHaveValue("Cliente de prueba · XAXX010101000");
+    expect(clients.createClient).toHaveBeenCalledWith(expect.objectContaining({
+      name: "Cliente de prueba",
+      rfc: "XAXX010101000",
+      email: "cliente@example.com",
+      codigo_postal: "01000",
+      regimen_fiscal: "616",
+      uso_cfdi: "S01",
+    }));
   });
 
   it("crea el borrador con cliente y pago, y redirige a la venta", async () => {

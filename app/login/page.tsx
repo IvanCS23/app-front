@@ -148,8 +148,8 @@ function DashboardIllustration() {
   );
 }
 
-const registerInputClass = (error?: string) =>
-  `h-9 w-full rounded-lg border-2 ${error ? "border-red-300" : "border-[#E2E8F0]"} bg-white pl-9 pr-3 text-sm text-[#0F172A] outline-none transition placeholder:text-[#94A3B8] focus:border-blue-500 hover:bg-slate-50`;
+const registerInputClass = (error?: string, rightPadding = "pr-3") =>
+  `h-9 w-full rounded-lg border-2 ${error ? "border-red-300" : "border-[#E2E8F0]"} bg-white pl-9 ${rightPadding} text-sm text-[#0F172A] outline-none transition placeholder:text-[#94A3B8] focus:border-blue-500 hover:bg-slate-50`;
 
 function RegisterFieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -605,7 +605,7 @@ export default function LoginPage() {
                             placeholder={PASSWORD_PLACEHOLDER}
                             aria-invalid={Boolean(registerErrors.password)}
                             aria-describedby={registerErrors.password ? "reg-password-error" : "reg-password-hint"}
-                            className={`${registerInputClass(registerErrors.password)} pr-9`}
+                            className={registerInputClass(registerErrors.password, "pr-9")}
                           />
                           <button
                             type="button"
@@ -633,7 +633,7 @@ export default function LoginPage() {
                             placeholder="••••••••"
                             aria-invalid={Boolean(registerErrors.password_confirmation)}
                             aria-describedby={registerErrors.password_confirmation ? "reg-password-confirmation-error" : undefined}
-                            className={`${registerInputClass(registerErrors.password_confirmation)} pr-9`}
+                            className={registerInputClass(registerErrors.password_confirmation, passwordsMatch ? "pr-14" : "pr-9")}
                           />
                           {passwordsMatch && (
                             <CheckCircle className="absolute right-9 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-500" aria-hidden="true" />

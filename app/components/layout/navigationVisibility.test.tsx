@@ -97,9 +97,11 @@ describe.each([
     );
 
     expect(screen.getByRole("banner")).not.toHaveClass("xl:ml-72");
+    expect(screen.getByRole("banner")).toHaveClass("bg-[#123B5D]");
     const searchInput = screen.getByPlaceholderText(
       "Buscar cliente, factura, producto...",
     );
+    expect(searchInput).toHaveClass("box-login-admin");
     expect(searchInput).toHaveValue("CFDI");
     fireEvent.change(searchInput, {
       target: { value: "folio" },
