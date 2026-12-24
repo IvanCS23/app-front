@@ -80,6 +80,7 @@ export const settingsCatalog: SettingCategory[] = [
         href: "/pages/settings/InvoiceType",
         status: "available",
       },
+      /*
       {
         id: "cfdi",
         title: "CFDI",
@@ -88,6 +89,7 @@ export const settingsCatalog: SettingCategory[] = [
         href: "/pages/settings/cfdi",
         status: "coming-soon",
       },
+      */
       {
         id: "addendas",
         title: "Addendas",
@@ -106,6 +108,7 @@ export const settingsCatalog: SettingCategory[] = [
       },
     ],
   },
+  /*
   {
     id: "impuestos",
     label: "Impuestos",
@@ -120,6 +123,7 @@ export const settingsCatalog: SettingCategory[] = [
       },
     ],
   },
+  */
   {
     id: "usuarios",
     label: "Usuarios",
@@ -140,6 +144,7 @@ export const settingsCatalog: SettingCategory[] = [
         href: "/pages/catalogs/usuarios",
         status: "available",
       },
+      /*
       {
         id: "roles",
         title: "Roles",
@@ -156,12 +161,14 @@ export const settingsCatalog: SettingCategory[] = [
         href: "/pages/settings/permisos",
         status: "coming-soon",
       },
+      */
     ],
   },
   {
     id: "integraciones",
     label: "Integraciones",
     items: [
+      /*
       {
         id: "api",
         title: "API",
@@ -178,6 +185,7 @@ export const settingsCatalog: SettingCategory[] = [
         href: "/pages/settings/webhooks",
         status: "coming-soon",
       },
+      */
       {
         id: "correo",
         title: "Correo",
@@ -186,6 +194,7 @@ export const settingsCatalog: SettingCategory[] = [
         href: "/pages/settings/correo",
         status: "available",
       },
+      /*
       {
         id: "sat",
         title: "SAT",
@@ -194,6 +203,7 @@ export const settingsCatalog: SettingCategory[] = [
         href: "/pages/settings/sat",
         status: "coming-soon",
       },
+      */
     ],
   },
   {
@@ -208,6 +218,7 @@ export const settingsCatalog: SettingCategory[] = [
         href: "/pages/settings/seguridad/password",
         status: "available",
       },
+      /*
       {
         id: "autenticacion",
         title: "Autenticación",
@@ -224,6 +235,7 @@ export const settingsCatalog: SettingCategory[] = [
         href: "/pages/settings/seguridad/sesiones",
         status: "coming-soon",
       },
+      */
     ],
   },
 ];

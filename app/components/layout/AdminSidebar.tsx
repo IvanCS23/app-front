@@ -73,9 +73,12 @@ const menuGroups: SidebarGroup[] = [
           { label: "No aceptadas por clientes", href: "/admin/cfdi/no-aceptadas" },
         ],
       },
+      /*
       { label: "Historial de clientes", icon: History, href: "/admin/historial" },
+       */
     ],
   },
+  /*
   {
     label: "REPORTES",
     items: [
@@ -98,6 +101,7 @@ const menuGroups: SidebarGroup[] = [
       },
     ],
   },
+  */
   {
     label: "MI EMPRESA",
     items: [
@@ -107,6 +111,7 @@ const menuGroups: SidebarGroup[] = [
       { label: "Productos", icon: Package, href: "/pages/catalogs/products" },
     ],
   },
+  /*
   {
     label: "ADMINISTRACIÓN",
     items: [
@@ -122,6 +127,7 @@ const menuGroups: SidebarGroup[] = [
       { label: "Seguridad", icon: ShieldCheck, href: "/admin/configuracion/seguridad" },
     ],
   },
+  */
 ];
 
 export default function AdminSidebar({

@@ -123,13 +123,7 @@ export default function SubscriptionsPage() {
   return (
     <AppLayout>
       <div
-        className="-m-6 min-h-[calc(100vh-70px)] px-5 py-10 text-slate-900 sm:px-8 sm:py-6"
-        style={{
-          backgroundColor: "#F8F9FF",
-          backgroundImage:
-            "radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.06) 0%, transparent 55%), radial-gradient(#cbd5e1 1px, transparent 1px)",
-          backgroundSize: "100% 100%, 24px 24px",
-        }}
+        className="min-h-[calc(100vh-70px)] rounded-xl bg-[#F8FAFC] px-5 py-10 text-slate-900 sm:px-8 sm:py-6"
       >
         <div className="mx-auto max-w-6xl">
           <header className="relative mx-auto mb-10 max-w-2xl text-center sm:mb-2">
@@ -156,7 +150,7 @@ export default function SubscriptionsPage() {
               {trial?.status === "available" && (
                 <section
                   aria-label="Prueba gratis"
-                  className="mb-8 mt-6 flex flex-col gap-4 rounded-2xl border border-blue-200 bg-white p-6 text-slate-600 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+                  className="relative z-10 isolate mb-8 mt-6 flex flex-col gap-4 overflow-visible rounded-2xl border border-blue-200 bg-white p-6 text-slate-600 shadow-sm sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
                     <h2 className="text-lg font-bold text-slate-900">Prueba antes de comprar</h2>
@@ -291,7 +285,7 @@ export default function SubscriptionsPage() {
                   <div>
                     <p className="text-sm font-semibold text-blue-800">Pago protegido</p>
                     <p className="mt-1 text-xs leading-5 text-slate-600">
-                      Los datos de tu tarjeta se capturan en Mercado Pago; FacturaPro no los recibe. Tu plan se activa cuando Mercado Pago confirma el pago.
+                      Los datos de tu tarjeta se capturan en Mercado Pago; FactNova no los recibe. Tu plan se activa cuando Mercado Pago confirma el pago.
                     </p>
                   </div>
                 </div>

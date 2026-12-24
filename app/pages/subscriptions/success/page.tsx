@@ -233,15 +233,12 @@ function SubscriptionSuccessContent() {
 
 export default function SubscriptionSuccessPage() {
   return (
-    <AppLayout hideNavigation>
+    <AppLayout
+      hideNavigation
+      registrationNoticesClassName="px-4 pt-20 sm:px-6 sm:pt-8"
+    >
       <main
-        className="flex min-h-screen items-center justify-center px-4 py-5 text-slate-900 sm:px-6 sm:py-6"
-        style={{
-          backgroundColor: "#F8F9FF",
-          backgroundImage:
-            "radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.06) 0%, transparent 55%), radial-gradient(#cbd5e1 1px, transparent 1px)",
-          backgroundSize: "100% 100%, 24px 24px",
-        }}
+        className="flex min-h-[calc(100vh-80px)] items-start justify-center bg-[#F8FAFC] px-4 pt-6 text-slate-900 sm:min-h-[calc(100vh-128px)] sm:px-6"
       >
         <div className="w-full max-w-[540px]">
           <SubscriptionSuccessContent />

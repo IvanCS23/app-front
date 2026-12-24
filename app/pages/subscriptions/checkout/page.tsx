@@ -88,13 +88,7 @@ function SubscriptionCheckoutContent() {
 
   return (
     <div
-      className="-m-6 min-h-[calc(100vh-70px)] px-5 py-8 text-slate-900 sm:px-8 sm:py-6"
-      style={{
-        backgroundColor: "#F8F9FF",
-        backgroundImage:
-          "radial-gradient(#cbd5e1 1px, transparent 1px)",
-        backgroundSize: "24px 24px",
-      }}
+      className="min-h-[calc(100vh-70px)] rounded-xl bg-[#F8FAFC] px-5 py-8 text-slate-900 sm:px-8 sm:py-6"
     >
       <div className="mx-auto max-w-5xl">
         <header className="mb-4">
@@ -141,7 +135,7 @@ function SubscriptionCheckoutContent() {
                   </div>
                   <h2 className="mt-4 text-lg font-semibold text-slate-900">Pagas en Mercado Pago</h2>
                   <p className="mt-2 text-sm leading-6 text-slate-600">
-                    Al continuar te llevamos a Mercado Pago. Ahí capturas tu tarjeta u otro medio de pago en Mercado Pago; FacturaPro no recibe ni guarda esos datos.
+                    Al continuar te llevamos a Mercado Pago. Ahí capturas tu tarjeta u otro medio de pago en Mercado Pago; FactNova no recibe ni guarda esos datos.
                   </p>
                   {plan.auto_renew ? (
                     <p className="mt-3 text-sm leading-6 text-slate-600">
@@ -155,7 +149,7 @@ function SubscriptionCheckoutContent() {
                   <div className="mt-5 flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-4">
                     <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" aria-hidden="true" />
                     <p className="text-xs leading-5 text-slate-600">
-                      Tu plan se activa sólo cuando Mercado Pago nos confirma el pago, no al regresar a FacturaPro.
+                      Tu plan se activa sólo cuando Mercado Pago nos confirma el pago, no al regresar a FactNova.
                     </p>
                   </div>
                 </section>

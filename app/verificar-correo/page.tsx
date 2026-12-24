@@ -7,7 +7,7 @@ import VerifyEmailScreen from "./VerifyEmailScreen";
  * direcciones y no envía Referer (aquí y en next.config.ts).
  */
 export const metadata: Metadata = {
-  title: "Verificar correo · FacturaPro",
+  title: "Verificar correo · FactNova",
   referrer: "no-referrer",
   robots: { index: false, follow: false },
 };

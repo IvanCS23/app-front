@@ -13,11 +13,13 @@ import RegistrationNotices from "@/app/components/registration/RegistrationNotic
 type AppLayoutProps = {
   children: React.ReactNode;
   hideNavigation?: boolean;
+  registrationNoticesClassName?: string;
 };
 
 export default function AppLayout({
   children,
   hideNavigation = false,
+  registrationNoticesClassName = "",
 }: AppLayoutProps) {
   const pathname = usePathname(); // ← Obtener la ruta actual
   const router = useRouter();
@@ -145,7 +147,9 @@ export default function AppLayout({
         }
       >
         {/* Registro de clientes: correo sin verificar, alta en Facturapi y modo prueba. */}
-        <RegistrationNotices />
+        <div className={registrationNoticesClassName}>
+          <RegistrationNotices />
+        </div>
         {children}
       </main>
     </div>

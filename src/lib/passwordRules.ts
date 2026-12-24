@@ -11,4 +11,4 @@ export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_HINT =
   "Al menos 12 caracteres, con mayúsculas, minúsculas, números y símbolos. No debe aparecer en filtraciones de datos conocidas.";
 
-export const PASSWORD_PLACEHOLDER = "Al menos 12 caracteres";
+export const PASSWORD_PLACEHOLDER = "••••••••";
