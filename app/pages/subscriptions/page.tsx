@@ -23,9 +23,9 @@ import {
   isFeaturedPlan,
 } from "@/src/data/subscriptionPlans";
 import { useAuth } from "@/src/hooks/useAuth";
-import { useBillingPackages, useBillingSummary, type BillingSummary } from "@/src/hooks/useBilling";
+import { useBillingPackages, useBillingSummary, usePendingPayments, type BillingSummary } from "@/src/hooks/useBilling";
 import { useTrial } from "@/src/hooks/useTrial";
-import type { BillingPackage } from "@/src/services/billing.services";
+import { isPaymentInProcess, type BillingPackage } from "@/src/services/billing.services";
 
 function Retry({ onClick }: { onClick: () => void }) {
   return (
@@ -102,6 +102,11 @@ function CurrentPlanDetails({ summary: { me, balance } }: { summary: BillingSumm
         <p className="mt-1 font-semibold text-slate-800">{available}</p>
         {balance.alert_message && <p className="mt-1 text-amber-800">{balance.alert_message}</p>}
       </div>
+      {me.orders.some(isPaymentInProcess) && (
+        <p className="text-amber-800 sm:col-span-2">
+          Tienes un pago en proceso. Si pagaste en OXXO o por SPEI puede tardar; activaremos tu plan cuando Mercado Pago lo confirme.
+        </p>
+      )}
     </div>
   );
 }
@@ -114,6 +119,7 @@ export default function SubscriptionsPage() {
   // El plan es de la empresa: lo ve cualquier rol que pertenezca a una.
   const hasCompany = user?.company != null;
   const summary = useBillingSummary(hasCompany);
+  const activated = usePendingPayments(summary.status === "ready" ? summary.data.me.orders : null);
   const [selectedPlan, setSelectedPlan] = useState<BillingPackage | null>(null);
 
   const choosePlan = (plan: BillingPackage) => {
@@ -158,6 +164,11 @@ export default function SubscriptionsPage() {
                   </div>
                   <TrialActivation trial={trial} />
                 </section>
+              )}
+              {activated.length > 0 && (
+                <p role="status" className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+                  <strong className="font-semibold">Pago confirmado:</strong> activamos {activated.map((order) => order.package ?? "tu paquete").join(", ")}.
+                </p>
               )}
               {hasCompany && <CurrentPlan summary={summary} onRetry={summary.retry} />}
               {packages.status === "loading" && (

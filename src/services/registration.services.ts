@@ -2,7 +2,7 @@ import { API_URL } from "@/src/config/api";
 import { AccountFormError, type AuthCompany, type LoginResponse, type PacSetupState } from "@/src/services/auth.services";
 import { getStamps } from "@/src/services/billing.services";
 import { CompanyApiError } from "@/src/services/company.services";
-import { getAuthHeaders, translateApiMessage } from "@/src/services/http";
+import { getAuthHeaders, tooManyAttemptsMessage, translateApiMessage } from "@/src/services/http";
 import type { CompanyFiscalInput } from "@/src/types/company";
 import type { FiscalIssue } from "@/src/types/sat";
 
@@ -170,6 +170,8 @@ export async function getTrialStatus(): Promise<TrialStatus | null> {
 export async function activateTrialRequest(): Promise<void> {
   const response = await postJson("/api/billing/trial/activate", undefined, getAuthHeaders());
 
+  // El límite es de 10 por minuto: aquí sí cabe decir cuántos segundos faltan.
+  if (response.status === 429) throw new RegistrationError(tooManyAttemptsMessage(response), 429);
   if (!response.ok) throw await registrationError(response, "No se pudo activar la prueba.");
 }
 

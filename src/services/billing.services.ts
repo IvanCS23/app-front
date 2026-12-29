@@ -1,5 +1,5 @@
 import { API_URL } from "@/src/config/api";
-import { getAuthHeaders, translateApiMessage } from "@/src/services/http";
+import { getAuthHeaders, tooManyAttemptsMessage, translateApiMessage } from "@/src/services/http";
 import type { TrialStatus } from "@/src/services/registration.services";
 
 /**
@@ -35,6 +35,11 @@ export interface BillingOrder {
   kind: string;
   /** pending | paid | failed | cancelled */
   status: string;
+  /**
+   * Último estado del pago en Mercado Pago; null si todavía no hay pago.
+   * pending o in_process con la orden pendiente: OXXO, SPEI o en revisión.
+   */
+  payment_status?: string | null;
   amount: string;
   currency: string;
   paid_at: string | null;
@@ -110,6 +115,59 @@ export function getBillingMe(): Promise<BillingMe> {
   return getJson<BillingMe>("/api/billing/me", "No pudimos leer tu plan.");
 }
 
+/**
+ * POST /api/billing/orders/{id}/confirm: al regresar de Mercado Pago el
+ * backend consulta el pago en Mercado Pago, lo aplica como el webhook y
+ * devuelve la orden. No se manda nada de la URL de regreso.
+ * 404 ORDER_NOT_FOUND: la orden no es de este usuario.
+ */
+export async function confirmOrder(orderId: number): Promise<BillingOrder> {
+  const response = await fetch(`${API_URL}/api/billing/orders/${orderId}/confirm`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
+  const body = (await response.json().catch(() => null)) as { order?: BillingOrder; message?: string; code?: string } | null;
+
+  if (!response.ok || !body?.order) {
+    throw new BillingError(
+      translateApiMessage(body?.message, response.status, "No pudimos confirmar tu pago."),
+      response.status,
+      body?.code ?? null,
+    );
+  }
+
+  return body.order;
+}
+
+export interface ConfirmPendingResult {
+  /** Las que se pagaron con esta revisión, la más reciente primero. */
+  activated: BillingOrder[];
+  checked: number;
+}
+
+/**
+ * POST /api/billing/orders/confirm-pending: cuando el regreso no dice qué
+ * orden se pagó, el backend revisa en Mercado Pago las pendientes del
+ * usuario de los últimos 7 días (máximo 10) y aplica las aprobadas.
+ */
+export async function confirmPendingOrders(): Promise<ConfirmPendingResult> {
+  const response = await fetch(`${API_URL}/api/billing/orders/confirm-pending`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
+  const body = (await response.json().catch(() => null)) as (Partial<ConfirmPendingResult> & { message?: string; code?: string }) | null;
+
+  if (!response.ok || !Array.isArray(body?.activated)) {
+    throw new BillingError(
+      translateApiMessage(body?.message, response.status, "No pudimos revisar tus compras."),
+      response.status,
+      body?.code ?? null,
+    );
+  }
+
+  return { activated: body.activated, checked: typeof body.checked === "number" ? body.checked : 0 };
+}
+
 /** GET /api/billing/stamps completo: saldo de la empresa y estado de su prueba. */
 export interface StampsResponse {
   stamp_balance: StampBalance;
@@ -156,7 +214,7 @@ export async function startCheckout(packageCode: string): Promise<CheckoutResult
 
   if (!response.ok) {
     const message = response.status === 429
-      ? "Demasiados intentos. Espera un momento y vuelve a intentarlo."
+      ? tooManyAttemptsMessage(response)
       : translateApiMessage(body?.message, response.status, "No pudimos iniciar el pago. Inténtalo de nuevo.");
     throw new BillingError(message, response.status, body?.code ?? null);
   }
@@ -196,4 +254,23 @@ export function readPendingCheckout(): PendingCheckout | null {
 
 export function clearPendingCheckout(): void {
   sessionStorage.removeItem(PENDING_CHECKOUT_KEY);
+}
+
+/** Ya hay un pago en Mercado Pago, pero falta que se acredite (OXXO, SPEI o en revisión). */
+export function isPaymentInProcess(order: BillingOrder): boolean {
+  return order.status === "pending" && (order.payment_status === "pending" || order.payment_status === "in_process");
+}
+
+/** Aviso de éxito que se muestra una vez en el inicio, después de pagar. */
+export const PAID_NOTICE_KEY = "billing_paid_notice";
+
+export function savePaidNotice(order: BillingOrder): void {
+  sessionStorage.setItem(PAID_NOTICE_KEY, order.package ?? "");
+}
+
+/** Nombre del plan recién pagado ("" si no se sabe), o null. Al leerlo se borra. */
+export function takePaidNotice(): string | null {
+  const plan = sessionStorage.getItem(PAID_NOTICE_KEY);
+  sessionStorage.removeItem(PAID_NOTICE_KEY);
+  return plan;
 }
