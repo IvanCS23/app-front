@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { AlertTriangle, FlaskConical, Info, Loader2, MailWarning, RotateCcw } from "lucide-react";
+import { AlertTriangle, CircleCheck, FlaskConical, Info, Loader2, MailWarning, RotateCcw } from "lucide-react";
 import TrialActivation from "@/app/components/registration/TrialActivation";
 import { useAuth } from "@/src/hooks/useAuth";
 import { useTrial } from "@/src/hooks/useTrial";
 import { pacSetupNotice } from "@/src/lib/registration";
+import { takePaidNotice } from "@/src/services/billing.services";
 import { resendVerificationRequest, retryPacSetupRequest } from "@/src/services/registration.services";
 
 /**
@@ -16,6 +17,7 @@ import { resendVerificationRequest, retryPacSetupRequest } from "@/src/services/
  */
 
 const box = {
+  success: "border-emerald-200 bg-emerald-50 text-emerald-900",
   info: "border-blue-200 bg-blue-50 text-blue-900",
   warning: "border-amber-200 bg-amber-50 text-amber-900",
   error: "border-red-200 bg-red-50 text-red-800",
@@ -137,10 +139,41 @@ export function TrialNotice() {
   );
 }
 
-/** Los tres avisos, para el encabezado del panel. */
+/** Al volver de pagar, en el inicio y una sola vez (lo deja la página de regreso). */
+export function PaidNotice() {
+  const pathname = usePathname();
+  const [plan, setPlan] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (pathname !== "/pages/dashboard") return;
+    let mounted = true;
+    void Promise.resolve().then(() => {
+      if (!mounted) return;
+      const paid = takePaidNotice();
+      if (paid !== null) setPlan(paid);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [pathname]);
+
+  if (plan === null) return null;
+
+  return (
+    <div role="status" className={`flex items-center gap-3 rounded-xl border p-3 text-sm ${box.success}`}>
+      <CircleCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <p>
+        <strong className="font-semibold">Pago confirmado:</strong> tu plan {plan} ya está activo.
+      </p>
+    </div>
+  );
+}
+
+/** Los avisos del encabezado del panel. */
 export default function RegistrationNotices() {
   return (
     <div className="mb-4 space-y-2 empty:hidden">
+      <PaidNotice />
       <EmailVerificationNotice />
       <PacSetupNoticeBox />
       <TrialNotice />

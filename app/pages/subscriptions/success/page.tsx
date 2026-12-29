@@ -1,75 +1,127 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Clock, LoaderCircle, X } from "lucide-react";
 import AppLayout from "@/app/components/layout/AppLayout";
 import { formatSubscriptionPrice } from "@/src/data/subscriptionPlans";
+import { notifyTrialChanged } from "@/src/hooks/useTrial";
 import {
-  PENDING_CHECKOUT_KEY,
+  BillingError,
   clearPendingCheckout,
-  getBillingMe,
+  confirmOrder,
+  confirmPendingOrders,
+  isPaymentInProcess,
   readPendingCheckout,
+  savePaidNotice,
   type BillingOrder,
 } from "@/src/services/billing.services";
 
-/** Cada cuánto se consulta la orden y hasta cuándo. */
+/** Cada cuánto se confirma la orden y hasta cuándo. */
 const CONFIRMATION_POLL_MS = 3000;
 const CONFIRMATION_LIMIT_MS = 60000;
+/** Con el pago confirmado, cuánto se muestra el resumen antes de ir al panel. */
+const DASHBOARD_REDIRECT_MS = 4000;
+const DASHBOARD_ROUTE = "/pages/dashboard";
 
 type Confirmation =
   | { phase: "confirming" }
-  | { phase: "paid"; order: BillingOrder }
+  | { phase: "paid"; order: BillingOrder; others: number }
   | { phase: "failed" }
+  | { phase: "missing" }
   | { phase: "processing" };
 
-const noSubscription = () => () => undefined;
+/**
+ * Qué orden confirmar al regresar:
+ * - `fromUrl`: la de `external_reference=order:N`, que Mercado Pago agrega a
+ *   la URL de regreso de Checkout Pro.
+ * - `fromTab`: la última que salió a Mercado Pago desde esta pestaña
+ *   (sessionStorage). Puede no ser la que se pagó si después se abrieron
+ *   otros checkouts; por eso antes se revisan las pendientes.
+ */
+type ReturnTarget = { fromUrl: number } | { fromUrl: null; fromTab: number | null };
+
+/** "order:21" → 21. Lo demás (p. ej. "sub:9" de Premium) no es una orden. */
+function orderIdFromReference(reference: string | null): number | null {
+  const match = /^order:(\d+)$/.exec(reference ?? "");
+  return match ? Number(match[1]) : null;
+}
 
 /**
- * La compra que salió a Mercado Pago desde esta pestaña (sessionStorage).
- * En el servidor no hay ninguna.
+ * Lee external_reference y lo quita de la barra (history.replaceState) para
+ * que recargar o compartir la URL no lo repita. Sólo elige la orden: el
+ * backend valida que sea del usuario (404 si no) y consulta el pago; el
+ * estado que trae la URL nunca cuenta.
  */
-function usePendingOrderId(): number | null {
-  const raw = useSyncExternalStore(
-    noSubscription,
-    () => sessionStorage.getItem(PENDING_CHECKOUT_KEY),
-    () => null,
-  );
+function takeReturnTarget(): ReturnTarget {
+  const url = new URL(window.location.href);
+  const reference = url.searchParams.get("external_reference");
 
-  return useMemo(() => (raw === null ? null : (readPendingCheckout()?.order_id ?? null)), [raw]);
+  if (reference !== null) {
+    url.searchParams.delete("external_reference");
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  }
+
+  const fromUrl = orderIdFromReference(reference);
+  return fromUrl !== null ? { fromUrl } : { fromUrl: null, fromTab: readPendingCheckout()?.order_id ?? null };
 }
 
 /**
  * Regreso de Mercado Pago. Nunca da nada por pagado con los parámetros de la
- * URL (status, collection_status…): sólo el webhook activa, y aquí se
- * consulta la orden en GET /api/billing/me cada 3 s hasta 60 s.
+ * URL (status, collection_status…): pide al backend confirmar, y el backend
+ * consulta el pago en Mercado Pago y lo aplica como el webhook, que en local
+ * no llega.
+ * - Con external_reference: confirma esa orden cada 3 s, hasta 60 s. Si el
+ *   pago ya existe pero falta que se acredite (OXXO, SPEI) lo dice desde la
+ *   primera respuesta, sin activar nada, y sigue revisando ese minuto.
+ * - Sin ella: revisa una vez las pendientes recientes del usuario
+ *   (confirm-pending); si ninguna se activó, sigue con la de la pestaña.
  */
-function useOrderConfirmation(orderId: number | null): Confirmation {
+function useOrderConfirmation(): Confirmation {
   const [confirmation, setConfirmation] = useState<Confirmation>({ phase: "confirming" });
+  // Se lee una sola vez: después de leerlo, external_reference ya no está en la URL.
+  const target = useRef<ReturnTarget | null>(null);
 
   useEffect(() => {
-    if (orderId === null) return;
+    target.current ??= takeReturnTarget();
+    const current = target.current;
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let elapsed = 0;
 
-    const check = async () => {
-      try {
-        const order = (await getBillingMe()).orders.find((item) => item.id === orderId);
+    const showPaid = (order: BillingOrder, others: number) => {
+      clearPendingCheckout();
+      savePaidNotice(order);
+      // Plan y saldo: los vuelve a leer quien los esté mostrando.
+      notifyTrialChanged();
+      if (active) setConfirmation({ phase: "paid", order, others });
+    };
 
-        if (order?.status === "paid") {
-          clearPendingCheckout();
-          if (active) setConfirmation({ phase: "paid", order });
+    const poll = async (orderId: number) => {
+      try {
+        const order = await confirmOrder(orderId);
+
+        if (order.status === "paid") {
+          showPaid(order, 0);
           return;
         }
 
-        if (order?.status === "failed" || order?.status === "cancelled") {
+        if (isPaymentInProcess(order) && active) setConfirmation({ phase: "processing" });
+
+        if (order.status === "failed" || order.status === "cancelled") {
           clearPendingCheckout();
           if (active) setConfirmation({ phase: "failed" });
           return;
         }
-      } catch {
-        // Un error de red no cambia nada: se vuelve a intentar.
+      } catch (error) {
+        // La orden no es de este usuario: no hay nada que esperar.
+        if (error instanceof BillingError && error.code === "ORDER_NOT_FOUND") {
+          clearPendingCheckout();
+          if (active) setConfirmation({ phase: "missing" });
+          return;
+        }
+        // Un error de red o de Mercado Pago no cambia nada: se vuelve a intentar.
       }
 
       if (!active) return;
@@ -79,18 +131,51 @@ function useOrderConfirmation(orderId: number | null): Confirmation {
       }
 
       elapsed += CONFIRMATION_POLL_MS;
-      timer = setTimeout(() => void check(), CONFIRMATION_POLL_MS);
+      timer = setTimeout(() => void poll(orderId), CONFIRMATION_POLL_MS);
     };
 
-    void check();
+    const start = async () => {
+      if (current.fromUrl !== null) return poll(current.fromUrl);
+
+      try {
+        const { activated } = await confirmPendingOrders();
+        if (activated.length > 0) {
+          showPaid(activated[0], activated.length - 1);
+          return;
+        }
+      } catch {
+        // Si no se pudo revisar, se sigue con la orden de la pestaña.
+      }
+
+      if (!active) return;
+      if (current.fromTab === null) {
+        setConfirmation({ phase: "missing" });
+        return;
+      }
+
+      return poll(current.fromTab);
+    };
+
+    void start();
 
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [orderId]);
+  }, []);
 
   return confirmation;
+}
+
+/** Con el pago confirmado, después de mostrar el resumen, lleva al panel. */
+function useDashboardRedirect(paid: boolean) {
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!paid) return;
+    const timer = setTimeout(() => router.replace(DASHBOARD_ROUTE), DASHBOARD_REDIRECT_MS);
+    return () => clearTimeout(timer);
+  }, [paid, router]);
 }
 
 const iconBox = {
@@ -161,15 +246,15 @@ function Panel({
 }
 
 function SubscriptionSuccessContent() {
-  const orderId = usePendingOrderId();
-  const confirmation = useOrderConfirmation(orderId);
+  const confirmation = useOrderConfirmation();
+  useDashboardRedirect(confirmation.phase === "paid");
 
   if (confirmation.phase === "paid") {
-    const { order } = confirmation;
+    const { order, others } = confirmation;
     return (
       <Panel tone="paid" icon={<Check className="h-6 w-6" strokeWidth={2.5} />} title="Pago confirmado">
         <p className="mx-auto mt-2 max-w-md text-center text-sm leading-relaxed text-slate-500">
-          Mercado Pago confirmó tu pago y tu plan ya quedó registrado.
+          Mercado Pago confirmó tu pago y tu plan ya quedó registrado. Te llevamos a tu panel en unos segundos.
         </p>
         <dl className="mt-5 space-y-2 rounded-xl border border-slate-100 bg-slate-50/80 p-4 text-sm">
           <div className="flex items-center justify-between gap-4">
@@ -183,6 +268,13 @@ function SubscriptionSuccessContent() {
             </dd>
           </div>
         </dl>
+        {others > 0 && (
+          <p className="mt-3 text-center text-sm text-slate-500">
+            {others === 1
+              ? "También activamos otra compra pendiente que ya estaba pagada."
+              : `También activamos otras ${others} compras pendientes que ya estaban pagadas.`}
+          </p>
+        )}
         <Links primary="dashboard" />
       </Panel>
     );
@@ -199,8 +291,7 @@ function SubscriptionSuccessContent() {
     );
   }
 
-  // Va después de pagado y rechazado: al confirmar se borra la compra de la pestaña.
-  if (orderId === null) {
+  if (confirmation.phase === "missing") {
     return (
       <Panel tone="processing" icon={<Clock className="h-6 w-6" />} title="No encontramos una compra en curso">
         <p className="mx-auto mt-2 max-w-md text-center text-sm leading-relaxed text-slate-500">

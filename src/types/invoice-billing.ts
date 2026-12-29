@@ -6,6 +6,8 @@ export interface InvoicePacState {
   /** Fase 6.22: modo PAC configurado; nunca incluye la llave. */
   mode: "test" | "live" | null;
   provider: string | null;
+  /** FACTURAPI_SIMULATE (sólo desarrollo): CFDI simulado, sin validez fiscal. */
+  simulated?: boolean;
   status: InvoicePacStatus;
   cancellation_status: InvoiceCancellationStatus;
   issue_status: InvoiceIssueStatus;

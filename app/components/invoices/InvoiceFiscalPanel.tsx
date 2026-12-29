@@ -77,6 +77,7 @@ function publicErrorMessage(error: unknown): string {
     PAC_OPERATION_IN_PROGRESS: "El proveedor fiscal todavía procesa otra operación sobre este comprobante. Actualiza el estado antes de volver a intentar.",
     PAC_INVOICE_NOT_FOUND: "El comprobante no existe en el proveedor fiscal con la configuración actual.",
     PAC_ORGANIZATION_MISMATCH: "La factura pertenece a otra organización de Facturapi y esta empresa no tiene acceso a ella. No se contactó al proveedor fiscal.",
+    PAC_SIMULATED_ORGANIZATION: "Esta empresa usa una organización simulada; no se puede timbrar.",
     PAC_ISSUANCE_IN_PROGRESS: "La emisión ya está en proceso. Actualiza el estado antes de volver a intentar.",
     PAC_CANCELLATION_IN_PROGRESS: "La cancelación ya está en proceso. Actualiza el estado antes de volver a intentar.",
     PAC_RECONCILIATION_REQUIRED: "El estado fiscal requiere reconciliación antes de continuar.",
@@ -231,7 +232,9 @@ export default function InvoiceFiscalPanel({
   const canFetchArtifacts = billing.actions.can_fetch_artifacts;
   const receiptMismatch = billing.cancellation_receipt.error_code === "CANCELLATION_RECEIPT_UUID_MISMATCH";
   const testReceiptMismatch = receiptMismatch && billing.pac.mode === "test";
-  const organizationNotice = getOrganizationNotice(billing);
+  const simulated = billing.pac.simulated === true;
+  // Una simulada con Facturapi real ya se explica con su propio aviso.
+  const organizationNotice = simulated ? null : getOrganizationNotice(billing);
   // Fase 6.22: Laravel decide si el acuse puede pedirse (permiso, descarga
   // en curso y límite de bloqueos de identidad).
   const canRequestReceipt = billing.actions.can_fetch_cancellation_receipt;
@@ -267,6 +270,12 @@ export default function InvoiceFiscalPanel({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(320px,.75fr)]">
           <div className="space-y-6">
             <FiscalStatusCard billing={billing} copied={copied} onCopyUuid={() => void copyUuid()} />
+
+            {simulated && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="note">
+                <div className="flex items-start gap-3"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" /><div><p className="font-bold">CFDI simulado, sin validez fiscal</p><p className="mt-1">Se generó en modo simulado: no existe en Facturapi ni en el SAT, y los correos no se envían.</p></div></div>
+              </div>
+            )}
 
             {environmentNotice && (
               <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert">

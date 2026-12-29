@@ -35,6 +35,22 @@ export function translateApiMessage(message: unknown, status?: number, fallback?
   return fallback ?? (status === 403 ? FORBIDDEN_MESSAGE : "No fue posible completar la operación.");
 }
 
+const TOO_MANY_ATTEMPTS = FRAMEWORK_MESSAGES["Too Many Attempts."];
+
+/**
+ * Aviso de un 429. Laravel manda en Retry-After los segundos que faltan (la
+ * API lo expone por CORS); sin él, o si no es un número de segundos, el
+ * aviso genérico.
+ */
+export function tooManyAttemptsMessage(response: Response): string {
+  const value = response.headers.get("Retry-After")?.trim() ?? "";
+  const seconds = /^\d+$/.test(value) ? Number(value) : 0;
+
+  if (seconds < 1) return TOO_MANY_ATTEMPTS;
+
+  return `Demasiados intentos. Espera ${seconds} ${seconds === 1 ? "segundo" : "segundos"} y vuelve a intentarlo.`;
+}
+
 /** Fase 6.32: código del 403 de Laravel mientras la contraseña sea temporal. */
 export const PASSWORD_CHANGE_REQUIRED = "PASSWORD_CHANGE_REQUIRED";
 
