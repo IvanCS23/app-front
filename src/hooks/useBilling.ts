@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TRIAL_CHANGED } from "@/src/hooks/useTrial";
+import { TRIAL_CHANGED, notifyTrialChanged } from "@/src/hooks/useTrial";
 import {
+  confirmPendingOrders,
   getBillingMe,
   getBillingPackages,
   getStamps,
   type BillingMe,
+  type BillingOrder,
   type BillingPackage,
   type StampBalance,
 } from "@/src/services/billing.services";
@@ -80,4 +82,30 @@ const loadSummary = async (): Promise<BillingSummary> => {
  */
 export function useBillingSummary(enabled: boolean) {
   return useLoadable<BillingSummary>(loadSummary, enabled, TRIAL_CHANGED);
+}
+
+/**
+ * Compras que se pagaron y no se activaron: si Mercado Pago no avisó y el
+ * usuario no volvió por la página de regreso, al abrir los planes el backend
+ * las revisa en Mercado Pago (una vez por visita). Devuelve las que se
+ * activaron y vuelve a leer plan y saldo.
+ */
+export function usePendingPayments(orders: BillingOrder[] | null): BillingOrder[] {
+  const [activated, setActivated] = useState<BillingOrder[]>([]);
+  const checked = useRef(false);
+  const hasPending = orders?.some((order) => order.status === "pending") ?? false;
+
+  useEffect(() => {
+    if (!hasPending || checked.current) return;
+    checked.current = true;
+    confirmPendingOrders()
+      .then((result) => {
+        // Con o sin activadas: también pudo registrarse un pago en proceso.
+        if (result.checked > 0) notifyTrialChanged();
+        setActivated(result.activated);
+      })
+      .catch(() => undefined); // Se vuelve a intentar en la siguiente visita.
+  }, [hasPending]);
+
+  return activated;
 }
