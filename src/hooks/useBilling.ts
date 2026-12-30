@@ -85,6 +85,24 @@ export function useBillingSummary(enabled: boolean) {
 }
 
 /**
+ * Nombre del plan contratado de la empresa, para mostrarlo en una línea: la
+ * suscripción activa o, si no hay, los paquetes vigentes. Se vuelve a leer
+ * cada vez que `enabled` pasa a true. (companies.plan no se actualiza al
+ * contratar, por eso no se usa.)
+ */
+export function useCurrentPlanLabel(hasCompany: boolean, enabled: boolean): string {
+  const plan = useLoadable<BillingMe>(getBillingMe, hasCompany && enabled, TRIAL_CHANGED);
+
+  if (!hasCompany) return "Sin plan";
+  if (plan.status === "loading") return "Cargando…";
+  if (plan.status === "error") return "No disponible";
+
+  const { subscription, balance } = plan.data;
+  if (subscription?.status === "active") return subscription.package ?? "Suscripción";
+  return [...new Set(balance.packages.map((item) => item.package))].join(", ") || "Sin plan";
+}
+
+/**
  * Compras que se pagaron y no se activaron: si Mercado Pago no avisó y el
  * usuario no volvió por la página de regreso, al abrir los planes el backend
  * las revisa en Mercado Pago (una vez por visita). Devuelve las que se

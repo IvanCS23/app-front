@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/src/hooks/useAuth";
+import { useCurrentPlanLabel } from "@/src/hooks/useBilling";
 import { getInitials } from "@/src/lib/initials";
 import { navState } from "@/src/data/screenStatus";
 import ScreenBadge from "@/app/components/ui/ScreenBadge";
@@ -57,7 +58,7 @@ export default function Navbar({
 
   const firstName = user?.name?.split(" ")[0] ?? "";
   const initials = user ? getInitials(user.name) : "";
-  const planLabel = user?.company?.plan ?? "Sin plan";
+  const planLabel = useCurrentPlanLabel(user?.company != null, isProfileMenuOpen);
   const rfcLabel = user?.company?.rfc ?? "No registrado";
 
   return (
